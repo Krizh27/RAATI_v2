@@ -24,7 +24,8 @@ const app  = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '../public')));
+// Serve the React production build instead of the old vanilla public folder
+app.use(express.static(path.join(__dirname, '../client/dist')));
 
 // ── Uploads directory ────────────────────────────────────────────────────────
 fs.mkdirSync(path.join(__dirname, '../uploads'), { recursive: true });
@@ -66,7 +67,7 @@ let session = {
 
 // Health check
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', session });
+  res.json({ status: 'ok' });
 });
 
 // ── Resume: upload + index ───────────────────────────────────────────────────
@@ -94,7 +95,11 @@ app.post('/api/resume/upload', pdfUpload.single('resume'), async (req, res) => {
     });
   } catch (err) {
     console.error('[Resume Upload Error]', err);
-    res.status(500).json({ error: err.message });
+    if (err.name === 'ValidationError') {
+      res.status(400).json({ error: err.message, code: err.code });
+    } else {
+      res.status(500).json({ error: err.message, code: 'FAILED' });
+    }
   }
 });
 
@@ -362,10 +367,18 @@ app.post('/api/interview/reset', (req, res) => {
   res.json({ success: true });
 });
 
+// ── SPA Routing ──────────────────────────────────────────────────────────────
+app.get('*', (req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'API route not found' });
+  }
+  res.sendFile(path.join(__dirname, '../client/dist/index.html'));
+});
+
 // ── Start server ─────────────────────────────────────────────────────────────
-app.listen(PORT, () => {
-  console.log(`\n🎤  AI Mock Interviewer`);
-  console.log(`    Running at http://localhost:${PORT}\n`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`\n🎤  AI Mock Interviewer (Production Ready)`);
+  console.log(`    Running at http://0.0.0.0:${PORT}\n`);
   console.log(`    LLM model  : ${process.env.OPENAI_LLM_MODEL || 'gpt-4o-mini'}`);
   console.log(`    Qdrant     : ${process.env.QDRANT_URL}`);
   console.log(`    Collection : ${process.env.QDRANT_COLLECTION}\n`);

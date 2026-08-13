@@ -7,7 +7,11 @@ export async function uploadResume(file) {
     body: formData,
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Upload failed');
+  if (!res.ok) {
+    const err = new Error(data.error || 'Upload failed');
+    err.code = data.code || 'FAILED';
+    throw err;
+  }
   return data;
 }
 

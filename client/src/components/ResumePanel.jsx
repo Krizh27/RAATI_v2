@@ -6,6 +6,7 @@ export default function ResumePanel({ isBusy, setStatus, setResumeIndexed, setSe
   const [isDragOver, setIsDragOver] = useState(false);
   const [message, setMessage] = useState('');
   const [msgType, setMsgType] = useState(''); // 'info', 'success', 'error'
+  const [uploadStatus, setUploadStatus] = useState('IDLE');
   const fileInputRef = useRef(null);
 
   const handleDrop = (e) => {
@@ -32,18 +33,32 @@ export default function ResumePanel({ isBusy, setStatus, setResumeIndexed, setSe
   const handleIndex = async () => {
     if (!selectedFile || isBusy) return;
     setStatus('loading');
-    setMessage('Extracting PDF and indexing into Qdrant…');
+    setUploadStatus('VALIDATING');
+    setMessage('Validating document...');
     setMsgType('info');
 
     try {
       const data = await uploadResume(selectedFile);
+      setUploadStatus('INDEXED');
       setResumeIndexed(true);
       setSessionId(data.sessionId);
-      setMessage(`✓ ${data.message}\nSession: ${data.sessionId}`);
+      setMessage(`✓ Resume verified\n✓ Resume ready for indexing\nSession: ${data.sessionId}`);
       setMsgType('success');
       setStatus('ready');
     } catch (err) {
-      setMessage(`✗ ${err.message}`);
+      console.error('Upload Error:', err, err.code);
+      setUploadStatus(err.code || 'FAILED');
+      
+      let friendlyMessage = err.message;
+      if (err.code === 'INVALID_FILE') {
+        friendlyMessage = 'Please upload a PDF resume.';
+      } else if (err.code === 'PDF_READ_ERROR') {
+        friendlyMessage = 'This PDF could not be read. Please upload a text-based resume PDF.';
+      } else if (err.code === 'NOT_RESUME') {
+        friendlyMessage = 'This document does not appear to be a candidate resume. Please upload your resume/CV.';
+      }
+
+      setMessage(`✗ ${friendlyMessage}`);
       setMsgType('error');
       setStatus('error');
     }
@@ -72,7 +87,7 @@ export default function ResumePanel({ isBusy, setStatus, setResumeIndexed, setSe
           <p className="text-[14px] font-medium text-text-1">Drop your PDF resume here</p>
           <p className="text-[12px] text-text-3 mt-1">or click to browse</p>
         </div>
-        <input type="file" accept=".pdf" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
+        <input type="file" accept="application/pdf" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
       </div>
 
       {selectedFile && (
@@ -81,15 +96,19 @@ export default function ResumePanel({ isBusy, setStatus, setResumeIndexed, setSe
         </div>
       )}
 
+      <div className="text-[11px] text-text-3 mb-2 font-mono uppercase tracking-wider text-center">
+        Status: {uploadStatus}
+      </div>
+
       <button
         onClick={handleIndex}
         disabled={!selectedFile || isBusy}
         className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-sm font-sans text-[14px] font-semibold cursor-pointer border-none transition-all duration-200 whitespace-nowrap bg-accent text-white disabled:opacity-40 disabled:cursor-not-allowed hover:not-disabled:bg-accent-h hover:not-disabled:shadow-btn hover:not-disabled:-translate-y-[1px]"
       >
-        {isBusy && message.includes('Extracting') && (
+        {isBusy && (uploadStatus === 'VALIDATING' || uploadStatus === 'INDEXING') && (
           <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
         )}
-        Index Resume
+        Validate & Index Resume
       </button>
 
       {message && (

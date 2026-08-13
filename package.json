@@ -6,7 +6,10 @@
   "type": "module",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "build": "npm run build --prefix client",
+    "dev:server": "nodemon src/server.js",
+    "dev:client": "npm run dev --prefix client",
+    "dev": "npm run dev:server"
   },
   "dependencies": {
     "@qdrant/js-client-rest": "^1.9.0",

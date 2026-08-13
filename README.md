@@ -51,23 +51,26 @@ cd client
 npm install
 ```
 
-### 3. Run the Application
-You need two terminal windows to run both the backend API and the Vite frontend.
-
-**Terminal 1 (Backend):**
+### 3. Run the Application (Development)
+You can run both the Express API and the Vite frontend simultaneously with a single command:
 ```bash
 # From the root directory
 npm run dev
 ```
+Visit: [http://localhost:5173](http://localhost:5173) to view the development application.
 
-**Terminal 2 (Frontend):**
+### 4. Build & Run for Production (Single-Service)
+The application is configured to run as a single Web Service in production. The Express backend serves both the API and the compiled React frontend.
 ```bash
-# From the client directory
-cd client
-npm run dev
-```
+# 1. Build the React frontend
+npm run build
 
-Visit: [http://localhost:5173](http://localhost:5173) to view the application!
+# 2. Start the unified production server
+npm start
+```
+Visit: [http://localhost:3000](http://localhost:3000) to view the production application.
+
+*(A `render.yaml` file is also included for zero-config deployment to Render).*
 
 ---
 
