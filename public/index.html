@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Mock Interviewer</title>
+  <meta name="description" content="Resume-aware AI voice mock interviewer — upload your resume and practice with an AI that knows your experience." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🎤</span>
+        <span class="logo-text">AI Mock Interviewer</span>
+        <span class="logo-badge">Prototype</span>
+      </div>
+      <div id="status-dot" class="status-dot" title="Session status"></div>
+    </div>
+  </header>
+
+  <main class="app-main">
+
+    <!-- ── LEFT COLUMN ──────────────────────────────────────────────────── -->
+    <aside class="left-col">
+
+      <!-- Resume Upload Card -->
+      <section class="card" id="resume-card">
+        <h2 class="card-title">
+          <span class="card-icon">📄</span> Resume
+        </h2>
+
+        <div
+          id="drop-zone"
+          class="drop-zone"
+          role="button"
+          tabindex="0"
+          aria-label="Click or drag a PDF resume here"
+        >
+          <div class="drop-zone-inner">
+            <span class="drop-icon">📁</span>
+            <p class="drop-primary">Drop your PDF resume here</p>
+            <p class="drop-secondary">or click to browse</p>
+          </div>
+          <input type="file" id="resume-file" accept=".pdf" hidden />
+        </div>
+
+        <div id="resume-file-name" class="file-name hidden"></div>
+
+        <button id="index-btn" class="btn btn-primary" disabled>
+          <span class="btn-spinner hidden" id="index-spinner"></span>
+          Index Resume
+        </button>
+
+        <div id="resume-status" class="status-box hidden"></div>
+      </section>
+
+      <!-- RAG Test Card -->
+      <section class="card" id="rag-card">
+        <h2 class="card-title">
+          <span class="card-icon">🔍</span> RAG Test
+        </h2>
+        <p class="card-desc">Test that resume retrieval is working before interviewing.</p>
+
+        <div class="input-row">
+          <input
+            type="text"
+            id="rag-question"
+            class="text-input"
+            placeholder="e.g. What projects are mentioned in the resume?"
+            disabled
+          />
+          <button id="rag-btn" class="btn btn-secondary" disabled>Ask</button>
+        </div>
+
+        <!-- Quick-test buttons -->
+        <div class="quick-tests">
+          <button class="quick-btn" data-q="What projects are mentioned in the resume?">Projects</button>
+          <button class="quick-btn" data-q="What programming languages does the candidate know?">Languages</button>
+          <button class="quick-btn" data-q="What is the candidate's most recent work experience?">Experience</button>
+          <button class="quick-btn" data-q="What education information is present in the resume?">Education</button>
+          <button class="quick-btn" data-q="What technologies were used in the candidate's projects?">Tech stack</button>
+        </div>
+
+        <!-- RAG Debug Panel -->
+        <div id="rag-debug" class="rag-debug hidden">
+          <div class="rag-debug-header">RAG Debug Output</div>
+          <div id="rag-debug-body"></div>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- ── RIGHT COLUMN ─────────────────────────────────────────────────── -->
+    <section class="right-col">
+
+      <!-- Interview Controls -->
+      <div class="interview-controls">
+        <button id="start-btn" class="btn btn-accent" disabled>▶ Start Interview</button>
+        <button id="reset-btn" class="btn btn-ghost">↺ Reset</button>
+      </div>
+
+      <!-- Conversation -->
+      <div class="card flex-card" id="conversation-card">
+        <h2 class="card-title">
+          <span class="card-icon">💬</span> Conversation
+        </h2>
+        <div id="conversation" class="conversation" role="log" aria-live="polite">
+          <div class="empty-state">
+            Upload a resume, index it, then start the interview.
+          </div>
+        </div>
+      </div>
+
+      <!-- Voice Input -->
+      <div class="card" id="voice-card">
+        <h2 class="card-title">
+          <span class="card-icon">🎙️</span> Your Response
+        </h2>
+
+        <div class="voice-row">
+          <!-- Mic button -->
+          <button
+            id="mic-btn"
+            class="mic-btn"
+            disabled
+            aria-label="Hold to record, release to send"
+            title="Hold to record"
+          >
+            <span class="mic-icon">🎤</span>
+          </button>
+
+          <!-- Or type -->
+          <div class="voice-text-area">
+            <textarea
+              id="text-input"
+              class="text-area"
+              placeholder="Or type your answer here..."
+              disabled
+              rows="3"
+            ></textarea>
+            <button id="send-btn" class="btn btn-primary" disabled>Send</button>
+          </div>
+        </div>
+
+        <!-- Live transcript display -->
+        <div id="transcript-display" class="transcript-display hidden">
+          <span class="transcript-label">Transcript:</span>
+          <span id="transcript-text"></span>
+        </div>
+
+        <!-- Mic status -->
+        <div id="mic-status" class="mic-status hidden"></div>
+      </div>
+
+      <!-- Audio Player (hidden, auto-play) -->
+      <audio id="tts-player" class="hidden"></audio>
+
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

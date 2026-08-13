@@ -1,0 +1,98 @@
+export async function uploadResume(file) {
+  const formData = new FormData();
+  formData.append('resume', file);
+  
+  const res = await fetch('/api/resume/upload', {
+    method: 'POST',
+    body: formData,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Upload failed');
+  return data;
+}
+
+export async function testRag(question) {
+  const res = await fetch('/api/rag/test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'RAG test failed');
+  return data;
+}
+
+export async function resetSession() {
+  const res = await fetch('/api/interview/reset', { method: 'POST' });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Reset failed');
+  return data;
+}
+
+export async function sendMessage(message) {
+  const res = await fetch('/api/interview/message', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Interview error');
+  return data;
+}
+
+export async function transcribeAudio(audioBlob, ext = 'webm') {
+  const formData = new FormData();
+  formData.append('audio', audioBlob, `recording.${ext}`);
+
+  const res = await fetch('/api/interview/transcribe', {
+    method: 'POST',
+    body: formData,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Transcription failed');
+  return data;
+}
+
+export async function speak(text) {
+  const res = await fetch('/api/interview/speak', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'TTS Error');
+  }
+  
+  return await res.blob();
+}
+
+export async function saveCompanyConfig(config) {
+  const res = await fetch('/api/interview/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(config),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to save company config');
+  return data;
+}
+
+export async function generateEvaluation() {
+  const res = await fetch('/api/interview/evaluate');
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to generate evaluation');
+  return data;
+}
+
+export async function recommendRoles() {
+  const res = await fetch('/api/resume/recommend-roles');
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to recommend roles');
+  return data;
+}
+
+export function getPdfDownloadUrl() {
+  return '/api/interview/report/pdf';
+}
