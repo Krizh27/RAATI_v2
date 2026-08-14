@@ -36,6 +36,8 @@ export function useSpeechRecognition({ onTranscript }) {
     setIsListening(false);
     setMicStatus('Processing audio…');
 
+    const sttStartTime = Date.now();
+
     recorder.stop();
     recorder.stream.getTracks().forEach(t => t.stop());
 
@@ -50,7 +52,9 @@ export function useSpeechRecognition({ onTranscript }) {
           throw new Error('Empty transcript received. Please speak clearly.');
         }
         setMicStatus('');
-        if (onTranscript) onTranscript(transcript);
+        
+        const sttLatency = Date.now() - sttStartTime;
+        if (onTranscript) onTranscript(transcript, sttLatency);
       } catch (err) {
         setMicStatus(`✗ STT Error: ${err.message}`);
       }

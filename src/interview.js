@@ -166,17 +166,12 @@ async function chat(userMessage, retrievedChunks, companyConfig) {
 
   // Build the full messages array for the API call
   const messages = [
-    // System prompt includes resume context so it's visible to LLM but
-    // not stored permanently in history (context refreshed each turn)
     { role: 'system', content: systemPrompt + resumeContext },
     ...conversationHistory,
   ];
 
   const turn = Math.ceil(conversationHistory.length / 2);
   console.log(`\n[Interview] Turn ${turn} (Question ${questionCount}/${MAX_QUESTIONS}) — calling ${MODEL}...`);
-  if (companyConfig && companyConfig.role) {
-    console.log(`[Interview] Using Company Config for Role: ${companyConfig.role}`);
-  }
 
   const completion = await openai.chat.completions.create({
     model:      MODEL,
@@ -185,9 +180,9 @@ async function chat(userMessage, retrievedChunks, companyConfig) {
     max_tokens:  600,
   });
 
-  const reply = completion.choices[0].message.content;
+  const reply = completion.choices[0]?.message?.content || '';
 
-  // Add assistant reply to history
+  // Add assistant reply to history after stream finishes
   conversationHistory.push({ role: 'assistant', content: reply });
 
   // Print debug info as requested by user
@@ -199,7 +194,9 @@ async function chat(userMessage, retrievedChunks, companyConfig) {
   console.log(`Generated reply: ${reply.substring(0, 150)}${reply.length > 150 ? '...' : ''}`);
   console.log('=====================================\n');
 
-  return { reply, isCompleted: questionCount > MAX_QUESTIONS };
+  const isCompleted = questionCount > MAX_QUESTIONS;
+  
+  return { isCompleted, reply, retrievedChunks };
 }
 
 /**

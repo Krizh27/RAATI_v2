@@ -19,6 +19,18 @@ function App() {
   const [view, setView] = useState('interview'); // 'interview' | 'feedback'
   const [isInterviewCompleted, setIsInterviewCompleted] = useState(false);
   
+  // Audio Timing Refs
+  const isPlayingAudioRef = React.useRef(false);
+  const audioObjRef = React.useRef(null);
+
+  const stopAudio = () => {
+    if (audioObjRef.current) {
+      audioObjRef.current.pause();
+      audioObjRef.current = null;
+    }
+    isPlayingAudioRef.current = false;
+  };
+  
   // Feature 2: Interview Mode
   const [mode, setMode] = useState('text');
 
@@ -78,37 +90,80 @@ function App() {
     setIsInterviewCompleted(false);
   };
 
-  const handleSendText = async (text) => {
+  const handleSendText = async (text, sttLatency = 0) => {
     if (isBusy) return;
+    
+    // Stop any currently playing audio on new candidate response (Voice Interruption)
+    stopAudio();
+    
     setIsBusy(true);
     setStatus('loading');
     appendMessage('user', text);
 
+    const requestStartTime = Date.now();
+
     try {
+      // 1. Call normal LLM API
       const data = await sendMessage(text);
-      appendMessage('assistant', data.reply);
+      const gptCompleteTime = Date.now();
+      const gptLatency = gptCompleteTime - requestStartTime;
       
-      // Feature 2: Execute TTS ONLY in voice mode
-      if (mode === 'voice') {
-        try {
-          const audioBlob = await speak(data.reply);
-          const url = URL.createObjectURL(audioBlob);
-          setTtsUrl(url);
-        } catch (err) {
-          console.error('[TTS] Error', err);
-        }
-      }
+      const assistantText = data.reply || '';
       
+      // Update UI with full text
+      setMessages(prev => [...prev, { role: 'assistant', text: assistantText }]);
       setStatus('ready');
 
-      // The backend instructs the LLM to say "completed the interview" when it reaches the limit.
-      // The backend will return isCompleted = true when the maximum question count is reached.
-      if (data.isCompleted) {
+      if (data && data.isCompleted) {
         setIsInterviewCompleted(true);
       }
 
+      // 2. TTS
+      if (mode === 'voice' && assistantText) {
+        const ttsStartTime = Date.now();
+        const audioBlob = await speak(assistantText);
+        const ttsCompleteTime = Date.now();
+        const ttsLatency = ttsCompleteTime - ttsStartTime;
+        
+        const url = URL.createObjectURL(audioBlob);
+        const audio = new Audio(url);
+        audioObjRef.current = audio;
+        isPlayingAudioRef.current = true;
+        
+        audio.onended = () => {
+          isPlayingAudioRef.current = false;
+          audioObjRef.current = null;
+          URL.revokeObjectURL(url);
+        };
+        
+        audio.onerror = (e) => {
+          console.error('[AUDIO] Playback error', e);
+          isPlayingAudioRef.current = false;
+          audioObjRef.current = null;
+        };
+
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            const playbackStartTime = Date.now();
+            const playbackLatency = playbackStartTime - ttsCompleteTime;
+            const totalLatency = (sttLatency > 0 ? sttLatency : 0) + gptLatency + ttsLatency + playbackLatency;
+            
+            console.log('\n[VOICE LATENCY]');
+            console.log(`STT: ${sttLatency > 0 ? sttLatency : 0} ms`);
+            console.log(`GPT: ${gptLatency} ms`);
+            console.log(`TTS: ${ttsLatency} ms`);
+            console.log(`Playback startup: ${playbackLatency} ms`);
+            console.log(`TOTAL: ${totalLatency} ms\n`);
+          }).catch(e => {
+            console.error('[AUDIO] Playback start error', e);
+          });
+        }
+      }
+
     } catch (err) {
-      appendMessage('assistant', `⚠️ Error: ${err.message}`);
+      console.error('[INTERVIEW] Error:', err);
+      setMessages(prev => [...prev, { role: 'assistant', text: `⚠️ Error: ${err.message}` }]);
       setStatus('error');
     } finally {
       setIsBusy(false);
@@ -116,10 +171,10 @@ function App() {
   };
 
   return (
-    <>
+    <div className="min-h-screen technical-grid">
       <Header status={status} />
       
-      <main className="max-w-[1400px] mx-auto py-7 px-7 pb-[60px] grid grid-cols-1 md:grid-cols-[420px_1fr] gap-6 items-start">
+      <main className="max-w-[1400px] mx-auto py-8 px-8 pb-[100px] grid grid-cols-1 xl:grid-cols-[380px_1fr] gap-8 items-start">
         <aside className="flex flex-col gap-6">
           <ResumePanel 
             isBusy={isBusy} 
@@ -132,35 +187,47 @@ function App() {
             setStatus={setStatus} 
             resumeIndexed={resumeIndexed}
           />
-          <RagPanel 
-            isBusy={isBusy} 
-            resumeIndexed={resumeIndexed} 
-            setStatus={setStatus} 
-          />
         </aside>
 
-        {view === 'interview' ? (
-          <InterviewPanel 
-          interviewActive={interviewActive} 
-          isBusy={isBusy} 
-          messages={messages} 
-          mode={mode}
-          setMode={setMode}
-          durationMinutes={durationMinutes}
-          setDurationMinutes={setDurationMinutes}
-          onStart={handleStartInterview} 
-          onReset={handleReset} 
-          onSendText={handleSendText}
-          ttsUrl={ttsUrl}
-          isInterviewCompleted={isInterviewCompleted}
-          setIsInterviewCompleted={setIsInterviewCompleted}
-          onViewFeedback={() => setView('feedback')}
-        />
-        ) : (
-          <FeedbackPanel onRestart={handleReset} />
-        )}
+        <div className="flex flex-col gap-6 w-full">
+          {view === 'interview' ? (
+            <InterviewPanel 
+              interviewActive={interviewActive} 
+              isBusy={isBusy} 
+              messages={messages} 
+              mode={mode}
+              setMode={setMode}
+              durationMinutes={durationMinutes}
+              setDurationMinutes={setDurationMinutes}
+              onStart={handleStartInterview} 
+              onReset={handleReset} 
+              onSendText={handleSendText}
+              ttsUrl={ttsUrl}
+              isInterviewCompleted={isInterviewCompleted}
+              setIsInterviewCompleted={setIsInterviewCompleted}
+              onViewFeedback={() => setView('feedback')}
+            />
+          ) : (
+            <FeedbackPanel onRestart={handleReset} />
+          )}
+
+          {resumeIndexed && (
+            <details className="mt-4 border border-app-border bg-bg-0/50">
+              <summary className="p-3 text-[11px] font-mono tracking-widest text-text-3 cursor-pointer hover:text-text-2 hover:bg-bg-1 transition-colors select-none">
+                ADVANCED: RAG DEBUG
+              </summary>
+              <div className="p-4 border-t border-app-border">
+                <RagPanel 
+                  isBusy={isBusy} 
+                  resumeIndexed={resumeIndexed} 
+                  setStatus={setStatus} 
+                />
+              </div>
+            </details>
+          )}
+        </div>
       </main>
-    </>
+    </div>
   );
 }
 

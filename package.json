@@ -1,5 +1,5 @@
 {
-  "name": "ai-mock-interviewer",
+  "name": "raati",
   "version": "1.0.0",
   "description": "AI-powered resume-aware voice mock interviewer prototype",
   "main": "src/server.js",

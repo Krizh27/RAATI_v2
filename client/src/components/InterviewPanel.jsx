@@ -128,32 +128,32 @@ export default function InterviewPanel({
   };
 
   return (
-    <section className="flex flex-col h-full relative">
+    <section className="flex flex-col h-full relative gap-6">
       {/* End Interview Confirmation Modal */}
       {showEndConfirm && (
-        <div className="absolute inset-0 z-50 bg-black/50 flex items-center justify-center rounded-[20px] backdrop-blur-sm fade-in">
-          <div className="bg-bg-1 border border-app-border rounded-lg p-6 shadow-card max-w-md w-full text-center fade-up">
-            <h3 className="text-lg font-bold text-text-1 mb-2">End interview?</h3>
-            <p className="text-text-3 text-sm mb-6">
-              Your interview will be evaluated based on the answers you have provided so far.
+        <div className="absolute inset-0 z-50 bg-bg-0/80 flex items-center justify-center backdrop-blur-sm fade-in">
+          <div className="bg-bg-1 border border-app-border p-8 max-w-md w-full text-center fade-up">
+            <h3 className="text-[16px] font-bold text-text-1 mb-2 font-mono uppercase tracking-widest">End interview?</h3>
+            <p className="text-text-3 text-[13px] mb-8">
+              Your interview will be evaluated based on the answers provided so far.
             </p>
             
             <div className="flex flex-col gap-3">
               {draftText.trim() ? (
                 <>
-                  <button onClick={handleManualEndWithSubmit} className="bg-accent text-white py-2 px-4 rounded-sm font-semibold hover:bg-accent-h transition-colors">
+                  <button onClick={handleManualEndWithSubmit} className="bg-accent text-bg-0 py-3 px-4 font-mono text-[12px] uppercase tracking-widest font-semibold hover:bg-accent-h transition-colors">
                     Submit & End
                   </button>
-                  <button onClick={handleManualEnd} className="bg-transparent border border-danger text-danger py-2 px-4 rounded-sm font-semibold hover:bg-danger/10 transition-colors">
+                  <button onClick={handleManualEnd} className="bg-transparent border border-danger text-danger py-3 px-4 font-mono text-[12px] uppercase tracking-widest font-semibold hover:bg-danger/10 transition-colors">
                     End Without Submitting
                   </button>
                 </>
               ) : (
                 <>
-                  <button onClick={() => setShowEndConfirm(false)} className="bg-bg-2 border border-app-border text-text-1 py-2 px-4 rounded-sm font-semibold hover:border-accent hover:text-accent transition-colors">
+                  <button onClick={() => setShowEndConfirm(false)} className="bg-bg-2 border border-app-border text-text-1 py-3 px-4 font-mono text-[12px] uppercase tracking-widest hover:border-accent hover:text-accent transition-colors">
                     Continue Interview
                   </button>
-                  <button onClick={handleManualEnd} className="bg-transparent border border-danger text-danger py-2 px-4 rounded-sm font-semibold hover:bg-danger/10 transition-colors">
+                  <button onClick={handleManualEnd} className="bg-transparent border border-danger text-danger py-3 px-4 font-mono text-[12px] uppercase tracking-widest hover:bg-danger/10 transition-colors">
                     End Interview
                   </button>
                 </>
@@ -163,42 +163,42 @@ export default function InterviewPanel({
         </div>
       )}
 
-      <div className="flex justify-between items-center mb-5">
-        <div className="flex gap-3 items-center">
+      <div className="flex justify-between items-end border-b border-app-border pb-4">
+        <div className="flex gap-4 items-center">
           {!interviewActive && (
             <button
               onClick={onStart}
               disabled={interviewActive || isBusy}
-              className="bg-gradient-to-br from-accent to-accent-2 text-white py-3 px-7 text-[15px] shadow-btn rounded-sm font-sans font-semibold cursor-pointer border-none transition-all duration-200 inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed hover:not-disabled:-translate-y-0.5 hover:not-disabled:brightness-110"
+              className="bg-accent text-bg-0 py-2.5 px-6 text-[13px] font-mono uppercase tracking-widest font-semibold cursor-pointer transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-accent-h"
             >
-              ▶ Start Interview
+              Start Interview
             </button>
           )}
           {interviewActive && !isInterviewCompleted && (
-            <div className="flex items-center gap-4">
-              <div className={`font-mono text-xl font-bold ${timeLeft <= 60 ? 'text-danger mic-pulse' : 'text-accent'}`}>
-                {formatTime(timeLeft)}
+            <div className="flex items-center gap-6">
+              <div className="flex flex-col">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-text-3 mb-0.5">Time Remaining</span>
+                <div className={`font-mono text-xl font-bold ${timeLeft <= 60 ? 'text-danger' : 'text-accent'}`}>
+                  {formatTime(timeLeft)}
+                </div>
               </div>
               <button
                 onClick={() => {
                   setShowEndConfirm(true);
-                  // stop TTS if playing
-                  if (audioRef.current) {
-                    audioRef.current.pause();
-                  }
+                  if (audioRef.current) audioRef.current.pause();
                 }}
                 disabled={isBusy}
-                className="bg-transparent border border-danger text-danger py-2 px-4 text-[13px] rounded-sm font-sans font-semibold cursor-pointer transition-colors hover:bg-danger/10"
+                className="bg-transparent border border-danger text-danger py-2 px-4 text-[11px] font-mono uppercase tracking-widest cursor-pointer transition-colors hover:bg-danger/10"
               >
-                End Interview
+                End
               </button>
             </div>
           )}
           <button
             onClick={onReset}
-            className="bg-transparent text-text-2 border border-app-border py-2 px-4 text-[13px] rounded-sm font-sans font-semibold cursor-pointer transition-all duration-200 inline-flex items-center justify-center gap-2 hover:border-danger hover:text-danger"
+            className="bg-transparent text-text-3 py-2 px-3 text-[11px] font-mono uppercase tracking-widest cursor-pointer transition-colors hover:text-text-1"
           >
-            ↺ Reset
+            Reset
           </button>
         </div>
         
@@ -206,21 +206,21 @@ export default function InterviewPanel({
       </div>
 
       {!interviewActive && (
-        <div className="bg-bg-1 border border-app-border rounded-[20px] p-6 shadow-card transition-colors duration-250 mb-5">
-          <h2 className="text-[14px] font-semibold uppercase tracking-widest text-text-2 mb-3">Interview Duration</h2>
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="bg-bg-1 border border-app-border p-6 transition-colors duration-250">
+          <h2 className="text-[11px] font-mono uppercase tracking-widest text-text-3 mb-4">Interview Duration</h2>
+          <div className="flex flex-wrap items-center gap-2">
             {[5, 10, 15, 30].map(min => (
               <button
                 key={min}
                 onClick={() => handleDurationSelect(min)}
-                className={`py-2 px-4 rounded-sm text-[13px] font-semibold transition-colors ${!isCustom && durationMinutes === min ? 'bg-accent text-white shadow-btn' : 'bg-bg-2 border border-app-border text-text-2 hover:border-accent hover:text-accent'}`}
+                className={`py-2 px-4 text-[12px] font-mono transition-colors ${!isCustom && durationMinutes === min ? 'bg-accent text-bg-0' : 'bg-bg-2 border border-app-border text-text-2 hover:border-accent hover:text-accent'}`}
               >
                 {min} MIN
               </button>
             ))}
             <button
               onClick={() => handleDurationSelect('custom')}
-              className={`py-2 px-4 rounded-sm text-[13px] font-semibold transition-colors ${isCustom ? 'bg-accent text-white shadow-btn' : 'bg-bg-2 border border-app-border text-text-2 hover:border-accent hover:text-accent'}`}
+              className={`py-2 px-4 text-[12px] font-mono transition-colors ${isCustom ? 'bg-accent text-bg-0' : 'bg-bg-2 border border-app-border text-text-2 hover:border-accent hover:text-accent'}`}
             >
               CUSTOM
             </button>
@@ -233,31 +233,28 @@ export default function InterviewPanel({
                   value={customVal}
                   onChange={handleCustomDurationChange}
                   placeholder="1-30"
-                  className="w-16 bg-bg-2 border border-app-border rounded-sm text-center py-1.5 text-[13px] outline-none focus:border-accent"
+                  className="w-16 bg-bg-2 border border-app-border text-center py-1.5 text-[12px] font-mono outline-none focus:border-accent text-text-1"
                 />
-                <span className="text-[13px] text-text-3">minutes</span>
+                <span className="text-[11px] font-mono text-text-3 uppercase tracking-widest">minutes</span>
               </div>
             )}
           </div>
         </div>
       )}
 
-      <div className="bg-bg-1 border border-app-border rounded-[20px] p-6 shadow-card transition-colors duration-250 focus-within:border-border-h flex flex-col">
-        <h2 className="text-[14px] font-semibold uppercase tracking-widest text-text-2 mb-4 flex items-center gap-2">
-          <span className="text-[16px]">💬</span> Conversation
-        </h2>
+      <div className="flex-1 flex flex-col gap-4">
         <Conversation messages={messages} isBusy={isBusy} />
       </div>
 
       {isInterviewCompleted ? (
-        <div className="bg-bg-1 border border-app-border rounded-[20px] p-8 shadow-card flex flex-col items-center justify-center text-center fade-up mt-4">
-          <h2 className="text-xl font-bold text-text-1 mb-2">Interview Completed!</h2>
-          <p className="text-text-3 mb-6">You've reached the end of the interview. Ready to see how you did?</p>
+        <div className="bg-bg-1 border border-app-border p-8 flex flex-col items-center justify-center text-center fade-up">
+          <h2 className="text-[16px] font-bold text-text-1 mb-2 font-mono uppercase tracking-widest">Interview Completed</h2>
+          <p className="text-text-3 text-[13px] mb-6">Evaluation is ready.</p>
           <button 
             onClick={onViewFeedback}
-            className="bg-accent hover:bg-accent-h text-white font-semibold py-3 px-8 rounded-sm shadow-btn transition-all duration-200 text-lg"
+            className="bg-accent hover:bg-accent-h text-bg-0 font-mono text-[12px] uppercase tracking-widest py-3 px-8 transition-colors"
           >
-            Generate Analysis
+            View Results
           </button>
         </div>
       ) : (

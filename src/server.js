@@ -215,7 +215,7 @@ app.post('/api/interview/end', (req, res) => {
 
 // ── Interview: text message ──────────────────────────────────────────────────
 app.post('/api/interview/message', async (req, res) => {
-  const { message } = req.body;
+  const { message, stream } = req.body;
   if (!message) return res.status(400).json({ error: 'message is required' });
 
   if (session.isCompleted) {
@@ -242,20 +242,27 @@ app.post('/api/interview/message', async (req, res) => {
       retrievedChunks = await retrieveChunks(message, session.sessionId);
     }
 
-    const { reply, isCompleted } = await chat(message, retrievedChunks, session.companyConfig);
+    const response = await chat(message, retrievedChunks, session.companyConfig);
+    const { isCompleted, reply, retrievedChunks: chunks } = response;
     
     if (isCompleted) {
       session.isCompleted = true;
       session.completionReason = 'safety_limit';
       session.actualDuration = session.startTime ? Math.floor((Date.now() - session.startTime) / 1000) : null;
     } else {
-      session.questionsAsked += 1; // Count the next question being asked
+      session.questionsAsked += 1;
     }
 
-    res.json({ reply, isCompleted, retrievedChunks });
+    res.json({ reply, isCompleted, retrievedChunks: chunks });
+
   } catch (err) {
     console.error('[Interview Message Error]', err);
-    res.status(500).json({ error: err.message });
+    if (!res.headersSent) {
+      res.status(500).json({ error: err.message });
+    } else {
+      res.write(`data: ${JSON.stringify({ type: 'error', error: err.message })}\n\n`);
+      res.end();
+    }
   }
 });
 
@@ -465,7 +472,7 @@ app.get('*', (req, res) => {
 
 // ── Start server ─────────────────────────────────────────────────────────────
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n🎤  AI Mock Interviewer (Production Ready)`);
+  console.log(`\n🎤  RAATI (Production Ready)`);
   console.log(`    Running at http://0.0.0.0:${PORT}\n`);
   console.log(`    LLM model  : ${process.env.OPENAI_LLM_MODEL || 'gpt-4o-mini'}`);
   console.log(`    Qdrant     : ${process.env.QDRANT_URL}`);

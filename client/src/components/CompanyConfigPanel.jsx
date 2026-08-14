@@ -70,45 +70,45 @@ export default function CompanyConfigPanel({ isBusy, setStatus, resumeIndexed })
 
   if (!isOpen) {
     return (
-      <section className="bg-bg-1 border border-app-border rounded-[20px] p-6 shadow-card transition-colors duration-250 flex justify-between items-center">
+      <div className="bg-bg-1 border border-app-border p-6 transition-colors duration-250 flex justify-between items-center">
         <div>
-          <h2 className="text-[14px] font-semibold uppercase tracking-widest text-text-2 flex items-center gap-2">
-            <span className="text-[16px]">🏢</span> Company Requirements
+          <h2 className="text-[12px] font-mono tracking-widest text-text-2 mb-1 uppercase">
+            Company Requirements
           </h2>
-          <p className="text-[13px] text-text-3 mt-1">
-            {config.role ? `Configured for: ${config.role}` : 'No requirements set (General Mode)'}
+          <p className="text-[14px] font-medium text-text-1">
+            {config.role ? config.role : 'General Mode'}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-3">
           {resumeIndexed && (
             <button
               onClick={handleRecommend}
               disabled={isBusy || recommending}
-              className="bg-accent/10 border border-accent/30 text-accent text-[13px] font-semibold py-2 px-4 rounded-sm cursor-pointer hover:border-accent hover:bg-accent/20 disabled:opacity-50 flex items-center gap-2"
+              className="text-[12px] font-mono tracking-widest uppercase text-accent hover:text-accent-h disabled:opacity-50 transition-colors"
             >
-              {recommending ? '⏳ Analyzing...' : '✨ Auto-Recommend'}
+              {recommending ? 'Analyzing...' : 'Auto-Recommend'}
             </button>
           )}
           <button 
             onClick={() => setIsOpen(true)}
             disabled={isBusy}
-            className="bg-bg-2 border border-app-border text-text-1 text-[13px] font-semibold py-2 px-4 rounded-sm cursor-pointer hover:border-accent disabled:opacity-50"
+            className="text-[12px] font-mono tracking-widest uppercase text-text-3 hover:text-text-1 disabled:opacity-50 transition-colors"
           >
             {config.role ? 'Edit' : 'Configure'}
           </button>
         </div>
-      </section>
+      </div>
     );
   }
 
   return (
-    <section className="bg-bg-1 border border-app-border rounded-[20px] p-6 shadow-card transition-colors duration-250 focus-within:border-border-h">
-      <div className="flex justify-between items-start mb-4">
+    <div className="bg-bg-1 border border-app-border p-6 transition-colors duration-250">
+      <div className="flex justify-between items-start mb-6">
         <div>
-          <h2 className="text-[14px] font-semibold uppercase tracking-widest text-text-2 flex items-center gap-2">
-            <span className="text-[16px]">🏢</span> Company Requirements
+          <h2 className="text-[12px] font-mono tracking-widest text-text-2 mb-1 uppercase">
+            Company Requirements
           </h2>
-          <p className="text-[13px] text-text-3 mt-1">
+          <p className="text-[13px] text-text-3">
             Configure the role to guide the AI interviewer.
           </p>
         </div>
@@ -116,22 +116,22 @@ export default function CompanyConfigPanel({ isBusy, setStatus, resumeIndexed })
           <button
             onClick={handleRecommend}
             disabled={isBusy || recommending}
-            className="bg-bg-2 border border-app-border text-accent text-[12px] font-semibold py-1.5 px-3 rounded-sm cursor-pointer hover:border-accent hover:bg-accent/10 disabled:opacity-50 transition-colors flex items-center gap-1"
+            className="text-[12px] font-mono tracking-widest uppercase text-accent hover:text-accent-h disabled:opacity-50 transition-colors"
           >
-            {recommending ? '⏳ Analyzing...' : '✨ Auto-Recommend'}
+            {recommending ? 'Analyzing...' : 'Auto-Recommend'}
           </button>
         )}
       </div>
 
       {recommendedRoles.length > 0 && (
-        <div className="mb-4 p-3 border border-accent/30 bg-accent/5 rounded-md">
-          <p className="text-[12px] font-semibold text-text-2 uppercase mb-2">Recommended Roles</p>
+        <div className="mb-6 p-4 border border-app-border bg-bg-2">
+          <p className="text-[11px] font-mono tracking-widest text-text-3 uppercase mb-3">Recommended Roles</p>
           <div className="flex flex-wrap gap-2">
             {recommendedRoles.map((r, i) => (
               <button
                 key={i}
                 onClick={() => selectRole(r)}
-                className="bg-bg-1 border border-app-border text-[12px] text-text-1 py-1 px-3 rounded-full hover:border-accent hover:text-accent transition-colors"
+                className="border border-app-border text-[12px] font-mono text-text-2 py-1 px-2 hover:border-accent hover:text-accent transition-colors bg-bg-1"
               >
                 {r.role}
               </button>
@@ -175,23 +175,23 @@ export default function CompanyConfigPanel({ isBusy, setStatus, resumeIndexed })
           <textarea name="interviewFocus" value={config.interviewFocus} onChange={handleChange} disabled={isBusy} className="w-full bg-bg-2 border border-app-border rounded-sm text-text-1 py-2 px-3 text-[13px] outline-none focus:border-accent resize-y min-h-[60px]" placeholder="e.g. API design, Database scalability, Cultural fit" />
         </div>
 
-        <div className="flex gap-2 mt-2">
+        <div className="flex gap-3 mt-4">
           <button 
             onClick={handleSave}
             disabled={isBusy || !config.role.trim()}
-            className="flex-1 bg-accent text-white py-2 px-4 rounded-sm text-[13px] font-semibold hover:bg-accent-h disabled:opacity-50"
+            className="flex-1 bg-accent text-bg-0 py-2.5 px-4 font-mono text-[12px] uppercase tracking-widest hover:bg-accent-h transition-colors disabled:opacity-50"
           >
             Save Configuration
           </button>
           <button 
             onClick={() => setIsOpen(false)}
             disabled={isBusy}
-            className="bg-bg-3 border border-app-border text-text-2 py-2 px-4 rounded-sm text-[13px] font-semibold hover:text-text-1 disabled:opacity-50"
+            className="flex-1 bg-bg-2 border border-app-border text-text-2 py-2.5 px-4 font-mono text-[12px] uppercase tracking-widest hover:text-text-1 hover:border-text-3 transition-colors disabled:opacity-50"
           >
             Cancel
           </button>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

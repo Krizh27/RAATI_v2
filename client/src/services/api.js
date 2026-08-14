@@ -44,6 +44,8 @@ export async function sendMessage(message) {
   return data;
 }
 
+
+
 export async function startInterview(durationMinutes) {
   const res = await fetch('/api/interview/start', {
     method: 'POST',
