@@ -5,12 +5,13 @@ import CompanyConfigPanel from './components/CompanyConfigPanel';
 import RagPanel from './components/RagPanel';
 import InterviewPanel from './components/InterviewPanel';
 import FeedbackPanel from './components/FeedbackPanel';
-import { sendMessage, speak, resetSession } from './services/api';
+import { sendMessage, speak, resetSession, startInterview, endInterview } from './services/api';
 
 function App() {
   const [resumeIndexed, setResumeIndexed] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [interviewActive, setInterviewActive] = useState(false);
+  const [durationMinutes, setDurationMinutes] = useState(10); // Feature: Custom Duration
   const [isBusy, setIsBusy] = useState(false);
   const [messages, setMessages] = useState([]);
   const [status, setStatus] = useState(''); // 'ready', 'loading', 'error', ''
@@ -28,8 +29,22 @@ function App() {
   const handleStartInterview = async () => {
     if (!resumeIndexed || isBusy) return;
     
+    setIsBusy(true);
+    setStatus('loading');
+    
+    try {
+      await startInterview(durationMinutes);
+    } catch (err) {
+      console.error('Failed to start interview on backend:', err);
+      setStatus('error');
+      setIsBusy(false);
+      return;
+    }
+    
     setInterviewActive(true);
     setMessages([]);
+    setIsBusy(false);
+    setStatus('ready');
     
     const openingText = "Hello! I've reviewed your resume. Let's begin the interview. Could you start by giving me a brief introduction of yourself and your background?";
     appendMessage('assistant', openingText);
@@ -126,18 +141,21 @@ function App() {
 
         {view === 'interview' ? (
           <InterviewPanel 
-            interviewActive={interviewActive}
-            isBusy={isBusy}
-            messages={messages}
-            mode={mode}
-            setMode={setMode}
-            onStart={handleStartInterview}
-            onReset={handleReset}
-            onSendText={handleSendText}
-            ttsUrl={ttsUrl}
-            isInterviewCompleted={isInterviewCompleted}
-            onViewFeedback={() => setView('feedback')}
-          />
+          interviewActive={interviewActive} 
+          isBusy={isBusy} 
+          messages={messages} 
+          mode={mode}
+          setMode={setMode}
+          durationMinutes={durationMinutes}
+          setDurationMinutes={setDurationMinutes}
+          onStart={handleStartInterview} 
+          onReset={handleReset} 
+          onSendText={handleSendText}
+          ttsUrl={ttsUrl}
+          isInterviewCompleted={isInterviewCompleted}
+          setIsInterviewCompleted={setIsInterviewCompleted}
+          onViewFeedback={() => setView('feedback')}
+        />
         ) : (
           <FeedbackPanel onRestart={handleReset} />
         )}

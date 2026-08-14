@@ -44,6 +44,28 @@ export async function sendMessage(message) {
   return data;
 }
 
+export async function startInterview(durationMinutes) {
+  const res = await fetch('/api/interview/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ durationMinutes }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to start interview');
+  return data;
+}
+
+export async function endInterview(reason) {
+  const res = await fetch('/api/interview/end', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to end interview');
+  return data;
+}
+
 export async function transcribeAudio(audioBlob, ext = 'webm') {
   const formData = new FormData();
   formData.append('audio', audioBlob, `recording.${ext}`);

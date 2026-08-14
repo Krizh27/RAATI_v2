@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 
-export default function ResponseInput({ isBusy, disabled, mode, onSendText }) {
-  const [text, setText] = useState('');
-  
+export default function ResponseInput({ isBusy, disabled, mode, onSendText, text, setText }) {
   const {
     isListening,
     micStatus,

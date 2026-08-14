@@ -31,7 +31,7 @@ export default function FeedbackPanel({ onRestart }) {
     );
   }
 
-  const { overallScore, performanceLabel, criteria, summary, strengths, areasForImprovement, skillGaps, nextSteps } = evalData;
+  const { overallScore, performanceLabel, criteria, summary, strengths, areasForImprovement, skillGaps, nextSteps, interviewStats } = evalData;
 
   const getScoreColor = (score) => {
     if (score >= 80) return 'text-green-500';
@@ -50,7 +50,9 @@ export default function FeedbackPanel({ onRestart }) {
       <div className="bg-bg-1 border border-app-border p-8 rounded-b-[20px] shadow-sm mb-8 flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold text-text-1 mb-1">Interview Performance Report</h1>
-          <p className="text-text-3 text-sm">5 Questions Completed • {new Date().toLocaleDateString()}</p>
+          <p className="text-text-3 text-sm">
+            {interviewStats ? `${interviewStats.questionsAsked} Questions Asked` : 'Interview Completed'} • {new Date().toLocaleDateString()}
+          </p>
         </div>
         <a 
           href={getPdfDownloadUrl()}
@@ -126,6 +128,34 @@ export default function FeedbackPanel({ onRestart }) {
             <div className="text-[15px] font-semibold text-text-1 uppercase tracking-widest">{performanceLabel}</div>
           </section>
 
+          {interviewStats && interviewStats.completionReason && interviewStats.completionReason !== 'safety_limit' && (
+            <section className="bg-bg-1 border border-app-border rounded-[20px] p-6 border-l-4 border-l-warn">
+              <h2 className="text-[13px] font-bold uppercase tracking-wider text-text-2 mb-3">Interview Status</h2>
+              <div className="flex flex-col gap-2">
+                <div className="flex justify-between items-center border-b border-app-border pb-2">
+                  <span className="text-[13px] font-semibold text-text-3 uppercase">Status</span>
+                  <span className="text-[14px] font-bold text-text-1">
+                    {interviewStats.completionReason === 'manual' ? 'Completed Early' : 'Time Expired'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center border-b border-app-border pb-2">
+                  <span className="text-[13px] font-semibold text-text-3 uppercase">Duration</span>
+                  <span className="text-[14px] font-medium text-text-1">
+                    {Math.floor(interviewStats.durationSeconds / 60)}m {interviewStats.durationSeconds % 60}s
+                  </span>
+                </div>
+                <div className="flex justify-between items-center border-b border-app-border pb-2">
+                  <span className="text-[13px] font-semibold text-text-3 uppercase">Answered</span>
+                  <span className="text-[14px] font-medium text-text-1">{interviewStats.answersSubmitted}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[13px] font-semibold text-text-3 uppercase">Coverage</span>
+                  <span className="text-[14px] font-medium text-warn">Limited</span>
+                </div>
+              </div>
+            </section>
+          )}
+
           <section className="bg-bg-1 border border-app-border rounded-[20px] p-6">
             <h2 className="text-[13px] font-bold uppercase tracking-wider text-text-3 mb-4">Skill Alignment</h2>
             <ul className="flex flex-col gap-3">
@@ -135,6 +165,7 @@ export default function FeedbackPanel({ onRestart }) {
                 if (gap.status === 'demonstrated') { icon = '✓'; color = 'text-green-500'; }
                 else if (gap.status === 'partially_demonstrated') { icon = '△'; color = 'text-yellow-500'; }
                 else if (gap.status === 'demonstrated_but_missing_from_resume') { icon = '✦'; color = 'text-accent'; }
+                else if (gap.status === 'NOT_ASSESSED') { icon = '?'; color = 'text-text-4'; }
                 
                 return (
                   <li key={i} className="flex gap-3 items-start border-b border-app-border pb-3 last:border-0 last:pb-0">

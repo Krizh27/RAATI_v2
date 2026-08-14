@@ -4,11 +4,12 @@ An intelligent, end-to-end recruitment assistant built for modern hiring. This p
 
 ## Key Features (Hackathon Objectives Achieved)
 
-1. **Extract information from resumes automatically**: Upload a PDF resume; the system parses it and indexes the contents into a vector database (Qdrant) for Retrieval-Augmented Generation (RAG).
+1. **Extract information from resumes automatically**: Upload a PDF resume; the system parses it and indexes the contents into a vector database (Qdrant) for Retrieval-Augmented Generation (RAG). Includes a 4-stage strict resume validation gate to reject non-resume PDFs.
 2. **Recommend relevant job roles**: The AI analyzes the candidate's resume and automatically recommends 3 suitable job roles, instantly auto-filling the company configuration.
 3. **Simulate technical and HR interviews**: Configurable mock interviews featuring both **Text Mode** and **Voice Mode** (using OpenAI Whisper STT and TTS). Toggle between Technical and HR/Behavioral personas.
-4. **Identify skill gaps**: Evaluates candidate answers against the specific company requirements and their resume claims. 
-5. **Provide personalized improvement suggestions**: Automatically generates a beautifully formatted, downloadable PDF Performance Report highlighting strengths, weaknesses, and recommended next steps.
+4. **Time-Limited & Custom Duration**: Supports custom interview durations (1–30 minutes) with a real-time countdown timer. Also supports early manual termination with partial interview evaluation.
+5. **Identify skill gaps**: Evaluates candidate answers against the specific company requirements and their resume claims. Unassessed skills from early termination are safely marked as NOT ASSESSED without penalization.
+6. **Provide personalized improvement suggestions**: Automatically generates a beautifully formatted, downloadable PDF Performance Report highlighting strengths, weaknesses, and recommended next steps.
 
 ---
 

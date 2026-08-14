@@ -61,6 +61,13 @@ let session = {
   companyConfig: null,
   fullResumeText: null,
   evaluation: null,
+  isCompleted: false,
+  duration: null,           // In seconds
+  startTime: null,          // Date.now() timestamp
+  completionReason: null,   // "manual", "time_expired", "safety_limit"
+  actualDuration: null,     // Duration in seconds when ended
+  questionsAsked: 0,
+  answersSubmitted: 0
 };
 
 // ── Routes ───────────────────────────────────────────────────────────────────
@@ -173,12 +180,62 @@ app.post('/api/interview/config', (req, res) => {
   res.json({ success: true });
 });
 
+app.post('/api/interview/start', (req, res) => {
+  const { durationMinutes } = req.body;
+  if (!durationMinutes || durationMinutes < 1 || durationMinutes > 30) {
+    return res.status(400).json({ error: 'Duration must be between 1 and 30 minutes.' });
+  }
+
+  session.duration = durationMinutes * 60; // store in seconds
+  session.startTime = Date.now();
+  session.isCompleted = false;
+  session.completionReason = null;
+  session.actualDuration = null;
+  session.questionsAsked = 1; // Assuming the first message starts the 1st question
+  session.answersSubmitted = 0;
+
+  console.log(`[Server] Interview started for ${durationMinutes} minutes.`);
+  res.json({ success: true });
+});
+
+app.post('/api/interview/end', (req, res) => {
+  const { reason } = req.body;
+  
+  if (!session.isCompleted) {
+    session.isCompleted = true;
+    session.completionReason = reason || 'manual';
+    if (session.startTime) {
+      session.actualDuration = Math.floor((Date.now() - session.startTime) / 1000);
+    }
+    console.log(`[Server] Interview ended manually. Reason: ${session.completionReason}, Actual Duration: ${session.actualDuration}s`);
+  }
+  
+  res.json({ success: true });
+});
+
 // ── Interview: text message ──────────────────────────────────────────────────
 app.post('/api/interview/message', async (req, res) => {
   const { message } = req.body;
   if (!message) return res.status(400).json({ error: 'message is required' });
 
+  if (session.isCompleted) {
+    return res.status(400).json({ error: 'Interview has already been completed.' });
+  }
+
+  // Check if time expired before accepting message
+  if (session.startTime && session.duration) {
+    const elapsedSeconds = Math.floor((Date.now() - session.startTime) / 1000);
+    if (elapsedSeconds >= session.duration) {
+      session.isCompleted = true;
+      session.completionReason = 'time_expired';
+      session.actualDuration = elapsedSeconds;
+      return res.status(400).json({ error: 'Interview time expired.' });
+    }
+  }
+
   try {
+    session.answersSubmitted += 1;
+    
     // Retrieve resume context relevant to this message
     let retrievedChunks = [];
     if (session.sessionId && session.resumeIndexed) {
@@ -186,6 +243,15 @@ app.post('/api/interview/message', async (req, res) => {
     }
 
     const { reply, isCompleted } = await chat(message, retrievedChunks, session.companyConfig);
+    
+    if (isCompleted) {
+      session.isCompleted = true;
+      session.completionReason = 'safety_limit';
+      session.actualDuration = session.startTime ? Math.floor((Date.now() - session.startTime) / 1000) : null;
+    } else {
+      session.questionsAsked += 1; // Count the next question being asked
+    }
+
     res.json({ reply, isCompleted, retrievedChunks });
   } catch (err) {
     console.error('[Interview Message Error]', err);
@@ -233,7 +299,8 @@ app.get('/api/interview/evaluate', async (req, res) => {
   }
 
   const history = getConversationHistory();
-  if (history.length < 10) { // 5 QA pairs = at least 10 messages
+  // Relaxed the history length check to allow early termination to evaluate what was submitted
+  if (history.length < 2) { 
     return res.status(400).json({ error: 'Interview incomplete' });
   }
 
@@ -285,7 +352,21 @@ app.get('/api/interview/report/pdf', (req, res) => {
   doc.fontSize(20).text('Interview Performance Report', { align: 'center' }).moveDown();
   doc.fontSize(12).text(`Date: ${new Date().toLocaleDateString()}`);
   doc.text(`Role: ${session.companyConfig?.role || 'General Interview'}`);
-  doc.text(`Company: ${session.companyConfig?.companyName || 'Not specified'}`).moveDown(2);
+  doc.text(`Company: ${session.companyConfig?.companyName || 'Not specified'}`).moveDown(1);
+
+  if (evalData.interviewStats) {
+    const stats = evalData.interviewStats;
+    let completionText = 'Completed normally';
+    if (stats.completionReason === 'manual') completionText = 'Completed Early (Candidate ended interview)';
+    else if (stats.completionReason === 'time_expired') completionText = 'Completed Early (Time expired)';
+
+    const mins = Math.floor(stats.durationSeconds / 60);
+    const secs = stats.durationSeconds % 60;
+    
+    doc.fontSize(12).text(`Completion: ${completionText}`);
+    doc.text(`Interview Duration: ${mins}m ${secs}s`);
+    doc.text(`Questions Answered: ${stats.answersSubmitted}`).moveDown(2);
+  }
 
   doc.fontSize(16).text(`Overall Score: ${evalData.overallScore} / 100 - ${evalData.performanceLabel}`).moveDown();
   doc.fontSize(12).text(evalData.summary).moveDown(2);
@@ -363,6 +444,13 @@ app.post('/api/interview/reset', (req, res) => {
     companyConfig: null,
     fullResumeText: null,
     evaluation: null,
+    isCompleted: false,
+    duration: null,
+    startTime: null,
+    completionReason: null,
+    actualDuration: null,
+    questionsAsked: 0,
+    answersSubmitted: 0
   };
   res.json({ success: true });
 });

@@ -32,6 +32,7 @@ Follow these strict rules:
 - Evaluate ONLY based on the provided evidence.
 - Do NOT hallucinate skills or claim a candidate has experience with a required skill if it is missing from the resume.
 - A missing skill on the resume is "Not Demonstrated" unless clearly demonstrated during the interview answers.
+- IMPORTANT: If a required skill is not covered by the conversation (e.g., because the interview completed early), mark it as "NOT ASSESSED". Do NOT assume unasked skills are weaknesses. Do not assign a score of zero to unassessed criteria.
 - Return ONLY valid JSON matching the exact schema provided. Do not include markdown code blocks or any conversational text.
 - Do NOT include any chain-of-thought or internal reasoning.
 - Score criteria from 0 to 100.
