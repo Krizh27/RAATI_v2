@@ -7,3 +7,4 @@ client/dist/
 .vscode/
 *.log
 uploads/
+temp_reference_app.jsx

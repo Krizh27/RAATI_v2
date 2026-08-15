@@ -33,37 +33,40 @@ export default function RagPanel({ isBusy, resumeIndexed, setStatus }) {
   };
 
   return (
-    <div className="text-text-2 transition-colors duration-250">
-      <p className="text-[12px] font-mono mb-4 text-text-3">
-        Test resume retrieval functionality.
+    <section className="glass-card-dark border border-white/5 rounded-3xl p-6 transition-colors duration-250">
+      <h2 className="text-[14px] font-bold uppercase tracking-widest text-zinc-300 mb-2 flex items-center gap-2">
+        <span className="text-[16px]">🔍</span> RAG Test
+      </h2>
+      <p className="text-[13px] text-zinc-500 mb-5">
+        Test that resume retrieval is working before interviewing.
       </p>
 
-      <div className="flex gap-2 mb-3">
+      <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <input
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') handleTest(); }}
-          placeholder="e.g. What projects are mentioned?"
+          placeholder="e.g. What projects are mentioned in the resume?"
           disabled={!resumeIndexed || isBusy}
-          className="flex-1 bg-bg-0 border border-app-border rounded-none text-text-1 py-2 px-3 font-mono text-[12px] outline-none transition-colors duration-200 focus:border-accent disabled:opacity-50 disabled:cursor-not-allowed placeholder:text-text-3"
+          className="interactive flex-1 bg-[#151515] border border-white/10 rounded-full text-white py-2.5 px-4 font-sans text-[14px] outline-none transition-colors duration-200 focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed placeholder:text-zinc-600"
         />
         <button
           onClick={() => handleTest()}
           disabled={!resumeIndexed || isBusy}
-          className="py-2 px-4 border border-app-border bg-bg-1 hover:border-accent hover:text-accent disabled:opacity-40 text-[12px] font-mono uppercase tracking-widest text-text-2 transition-colors cursor-pointer"
+          className="interactive inline-flex items-center justify-center gap-2 py-2.5 px-6 rounded-full font-sans text-[14px] font-bold cursor-pointer transition-all duration-300 whitespace-nowrap bg-gradient-to-r from-primary to-secondary text-white disabled:opacity-40 hover:not-disabled:scale-105 hover:not-disabled:shadow-[0_0_15px_rgba(249,115,22,0.3)]"
         >
-          {isBusy && !ragData && !error ? '...' : 'Ask'}
+          {isBusy && !ragData && !error ? '…' : 'Ask'}
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-4">
+      <div className="flex flex-wrap gap-2 mb-5">
         {QUICK_TESTS.map(({ label, q }) => (
           <button
             key={label}
             onClick={() => { setQuestion(q); handleTest(q); }}
             disabled={!resumeIndexed || isBusy}
-            className="border border-app-border bg-bg-0 text-text-3 text-[11px] font-mono py-1 px-2 hover:border-text-2 hover:text-text-1 transition-colors disabled:opacity-40"
+            className="interactive bg-[#151515] border border-white/10 rounded-full text-zinc-400 text-[12px] font-semibold py-1.5 px-4 cursor-pointer transition-all duration-200 hover:not-disabled:border-primary hover:not-disabled:text-white disabled:opacity-40"
           >
             {label}
           </button>
@@ -71,31 +74,36 @@ export default function RagPanel({ isBusy, resumeIndexed, setStatus }) {
       </div>
 
       {(ragData || error) && (
-        <div className="bg-bg-0 border border-app-border mt-4">
-          <div className="p-3 font-mono text-[11px] leading-[1.6] max-h-[440px] overflow-y-auto">
+        <div className="bg-[#111] border border-white/5 rounded-2xl overflow-hidden mt-2">
+          <div className="bg-white/5 py-2 px-4 text-[11px] font-bold uppercase tracking-widest text-zinc-500 border-b border-white/5">
+            RAG Debug Output
+          </div>
+          <div className="p-4 font-mono text-[13px] leading-relaxed max-h-[300px] overflow-y-auto hidden-scrollbar">
             {error ? (
-              <div className="text-danger">✗ {error}</div>
+              <div className="text-red-400">✗ {error}</div>
             ) : ragData ? (
               <>
-                <div className="text-text-1 font-semibold mb-3">Q: {ragData.question}</div>
+                <div className="text-primary font-bold mb-4">QUESTION: {ragData.question}</div>
                 {ragData.retrievedChunks?.map((chunk, i) => (
-                  <div key={i} className="border-l border-accent pl-3 mb-4">
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-accent text-[10px] tracking-widest">CHUNK {i + 1}</span>
-                      <span className="text-text-3 text-[10px]">Score: {chunk.score.toFixed(4)}</span>
+                  <div key={i} className="bg-white/5 border border-white/10 rounded-xl py-3 px-4 mb-3">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-secondary font-bold text-[11px] tracking-widest">CHUNK {i + 1}</span>
+                      <span className="bg-secondary/10 text-secondary text-[11px] py-1 px-2 rounded-full font-bold">
+                        Score: {chunk.score.toFixed(4)}
+                      </span>
                     </div>
-                    <div className="text-text-2 whitespace-pre-wrap break-words">{chunk.text}</div>
+                    <div className="text-zinc-300 whitespace-pre-wrap break-words">{chunk.text}</div>
                   </div>
                 ))}
-                <div className="border border-success/30 bg-success/5 p-3 text-success mt-4">
-                  <div className="font-bold text-[10px] uppercase tracking-widest mb-1.5">FINAL LLM ANSWER</div>
-                  <div>{ragData.answer}</div>
+                <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl py-4 px-4 text-emerald-400 mt-2">
+                  <div className="font-bold text-[11px] uppercase tracking-widest mb-2">FINAL LLM ANSWER</div>
+                  <div className="text-white">{ragData.answer}</div>
                 </div>
               </>
             ) : null}
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

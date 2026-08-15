@@ -128,15 +128,22 @@ After the candidate has answered question ${MAX_QUESTIONS}:
 - mark the interview as completed.`;
 }
 
-// In-memory conversation history (module-level, shared across requests)
-let conversationHistory = [];
+// In-memory conversation history per user
+const userConversations = {};
+
+function getHistory(userId) {
+  if (!userConversations[userId]) {
+    userConversations[userId] = [];
+  }
+  return userConversations[userId];
+}
 
 /**
  * Reset the interview — clears conversation history.
  */
-function resetInterview() {
-  conversationHistory = [];
-  console.log('[Interview] Conversation history cleared.');
+function resetInterview(userId) {
+  userConversations[userId] = [];
+  console.log(`[Interview] Conversation history cleared for user ${userId}.`);
 }
 
 /**
@@ -145,9 +152,12 @@ function resetInterview() {
  * @param {string}  userMessage     - Candidate's message/transcript
  * @param {Array}   retrievedChunks - Chunks from RAG retrieval
  * @param {Object}  companyConfig   - The company requirements object
+ * @param {string}  userId          - Clerk user ID
  * @returns {string} - Interviewer response text
  */
-async function chat(userMessage, retrievedChunks, companyConfig) {
+async function chat(userMessage, retrievedChunks, companyConfig, userId) {
+  const conversationHistory = getHistory(userId);
+
   // Build context block from retrieved resume chunks
   let resumeContext = '';
   if (retrievedChunks && retrievedChunks.length > 0) {
@@ -171,7 +181,7 @@ async function chat(userMessage, retrievedChunks, companyConfig) {
   ];
 
   const turn = Math.ceil(conversationHistory.length / 2);
-  console.log(`\n[Interview] Turn ${turn} (Question ${questionCount}/${MAX_QUESTIONS}) — calling ${MODEL}...`);
+  console.log(`\n[Interview] User ${userId} Turn ${turn} (Question ${questionCount}/${MAX_QUESTIONS}) — calling ${MODEL}...`);
 
   const completion = await openai.chat.completions.create({
     model:      MODEL,
@@ -202,12 +212,12 @@ async function chat(userMessage, retrievedChunks, companyConfig) {
 /**
  * Return current conversation length (for status display).
  */
-function getHistoryLength() {
-  return conversationHistory.length;
+function getHistoryLength(userId) {
+  return getHistory(userId).length;
 }
 
-function getConversationHistory() {
-  return conversationHistory;
+function getConversationHistory(userId) {
+  return getHistory(userId);
 }
 
 export { chat, resetInterview, getHistoryLength, getConversationHistory };

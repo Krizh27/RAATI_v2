@@ -1,38 +1,62 @@
-import React, { useState } from 'react';
-import Header from './components/Header';
+import React, { useState, useEffect } from 'react';
+import { gsap } from 'gsap';
+import Sidebar from './components/Sidebar';
+import CustomCursor from './components/CustomCursor';
+import StarBackground from './components/StarBackground';
 import ResumePanel from './components/ResumePanel';
 import CompanyConfigPanel from './components/CompanyConfigPanel';
 import RagPanel from './components/RagPanel';
 import InterviewPanel from './components/InterviewPanel';
 import FeedbackPanel from './components/FeedbackPanel';
-import { sendMessage, speak, resetSession, startInterview, endInterview } from './services/api';
+import DemoModal from './components/DemoModal';
+import HelpModal from './components/HelpModal';
+import HeroSection from './components/HeroSection';
+import { speak, resetSession, startInterview, setAuthTokenProvider } from './services/api';
+import { SignIn, UserButton, useAuth, useUser } from '@clerk/react';
 
 function App() {
+  const [view, setView] = useState('home');
   const [resumeIndexed, setResumeIndexed] = useState(false);
   const [sessionId, setSessionId] = useState(null);
-  const [interviewActive, setInterviewActive] = useState(false);
-  const [durationMinutes, setDurationMinutes] = useState(10); // Feature: Custom Duration
   const [isBusy, setIsBusy] = useState(false);
-  const [messages, setMessages] = useState([]);
-  const [status, setStatus] = useState(''); // 'ready', 'loading', 'error', ''
-  const [ttsUrl, setTtsUrl] = useState('');
-  const [view, setView] = useState('interview'); // 'interview' | 'feedback'
-  const [isInterviewCompleted, setIsInterviewCompleted] = useState(false);
-  
-  // Audio Timing Refs
-  const isPlayingAudioRef = React.useRef(false);
-  const audioObjRef = React.useRef(null);
+  const [status, setStatus] = useState('idle');
 
-  const stopAudio = () => {
-    if (audioObjRef.current) {
-      audioObjRef.current.pause();
-      audioObjRef.current = null;
-    }
-    isPlayingAudioRef.current = false;
-  };
-  
-  // Feature 2: Interview Mode
-  const [mode, setMode] = useState('text');
+  // Modals
+  const [isDemoOpen, setIsDemoOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+
+  // Interview state
+  const [durationMinutes, setDurationMinutes] = useState(15);
+  const [messages, setMessages] = useState([]);
+  const [mode, setMode] = useState('voice');
+  const [interviewActive, setInterviewActive] = useState(false);
+  const [ttsUrl, setTtsUrl] = useState(null);
+  const [isInterviewCompleted, setIsInterviewCompleted] = useState(false);
+
+  // Clerk Authentication Integration
+  const { getToken } = useAuth();
+  const { isLoaded, isSignedIn } = useUser();
+
+  useEffect(() => {
+    setAuthTokenProvider(() => getToken());
+    // Clear legacy/stale localstorage flags
+    localStorage.removeItem('raati_resumeIndexed');
+  }, [getToken]);
+
+  // View Switching Animation (GSAP)
+  useEffect(() => {
+    if (!isSignedIn) return;
+    gsap.to('.view-container', {
+      opacity: 0,
+      autoAlpha: 0,
+      duration: 0.25,
+      onComplete: () => {
+        gsap.set('.view-container', { display: 'none' });
+        gsap.set(`#view-${view}`, { display: 'block' });
+        gsap.to(`#view-${view}`, { opacity: 1, autoAlpha: 1, duration: 0.35 });
+      }
+    });
+  }, [view, isSignedIn]);
 
   const appendMessage = (role, text) => {
     setMessages((prev) => [...prev, { role, text }]);
@@ -40,10 +64,8 @@ function App() {
 
   const handleStartInterview = async () => {
     if (!resumeIndexed || isBusy) return;
-    
     setIsBusy(true);
     setStatus('loading');
-    
     try {
       await startInterview(durationMinutes);
     } catch (err) {
@@ -78,156 +100,213 @@ function App() {
     } catch (err) {
       console.error('Reset error:', err);
     }
-    
     setResumeIndexed(false);
     setSessionId(null);
     setInterviewActive(false);
-    setIsBusy(false);
-    setMessages([]);
-    setStatus('');
-    setTtsUrl('');
-    setView('interview');
     setIsInterviewCompleted(false);
+    setMessages([]);
   };
 
-  const handleSendText = async (text, sttLatency = 0) => {
-    if (isBusy) return;
-    
-    // Stop any currently playing audio on new candidate response (Voice Interruption)
-    stopAudio();
-    
+  const handleSendText = async (text) => {
+    if (!text.trim() || isBusy) return;
+    appendMessage('user', text);
     setIsBusy(true);
     setStatus('loading');
-    appendMessage('user', text);
-
-    const requestStartTime = Date.now();
-
+    
     try {
-      // 1. Call normal LLM API
-      const data = await sendMessage(text);
-      const gptCompleteTime = Date.now();
-      const gptLatency = gptCompleteTime - requestStartTime;
+      const response = await fetch('/api/interview/message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text })
+      });
+      const data = await response.json();
       
-      const assistantText = data.reply || '';
-      
-      // Update UI with full text
-      setMessages(prev => [...prev, { role: 'assistant', text: assistantText }]);
-      setStatus('ready');
-
-      if (data && data.isCompleted) {
-        setIsInterviewCompleted(true);
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to get interview response');
       }
-
-      // 2. TTS
-      if (mode === 'voice' && assistantText) {
-        const ttsStartTime = Date.now();
-        const audioBlob = await speak(assistantText);
-        const ttsCompleteTime = Date.now();
-        const ttsLatency = ttsCompleteTime - ttsStartTime;
-        
-        const url = URL.createObjectURL(audioBlob);
-        const audio = new Audio(url);
-        audioObjRef.current = audio;
-        isPlayingAudioRef.current = true;
-        
-        audio.onended = () => {
-          isPlayingAudioRef.current = false;
-          audioObjRef.current = null;
-          URL.revokeObjectURL(url);
-        };
-        
-        audio.onerror = (e) => {
-          console.error('[AUDIO] Playback error', e);
-          isPlayingAudioRef.current = false;
-          audioObjRef.current = null;
-        };
-
-        const playPromise = audio.play();
-        if (playPromise !== undefined) {
-          playPromise.then(() => {
-            const playbackStartTime = Date.now();
-            const playbackLatency = playbackStartTime - ttsCompleteTime;
-            const totalLatency = (sttLatency > 0 ? sttLatency : 0) + gptLatency + ttsLatency + playbackLatency;
-            
-            console.log('\n[VOICE LATENCY]');
-            console.log(`STT: ${sttLatency > 0 ? sttLatency : 0} ms`);
-            console.log(`GPT: ${gptLatency} ms`);
-            console.log(`TTS: ${ttsLatency} ms`);
-            console.log(`Playback startup: ${playbackLatency} ms`);
-            console.log(`TOTAL: ${totalLatency} ms\n`);
-          }).catch(e => {
-            console.error('[AUDIO] Playback start error', e);
-          });
+      
+      const assistantText = data.reply;
+      appendMessage('assistant', assistantText);
+      setStatus('ready');
+      
+      if (mode === 'voice') {
+        try {
+          const audioBlob = await speak(assistantText);
+          const url = URL.createObjectURL(audioBlob);
+          setTtsUrl(url);
+        } catch (err) {
+          console.error('[TTS] Error', err);
         }
       }
-
     } catch (err) {
-      console.error('[INTERVIEW] Error:', err);
-      setMessages(prev => [...prev, { role: 'assistant', text: `⚠️ Error: ${err.message}` }]);
+      appendMessage('assistant', `⚠️ Error: ${err.message}`);
       setStatus('error');
     } finally {
       setIsBusy(false);
     }
   };
 
-  return (
-    <div className="min-h-screen technical-grid">
-      <Header status={status} />
-      
-      <main className="max-w-[1400px] mx-auto py-8 px-8 pb-[100px] grid grid-cols-1 xl:grid-cols-[380px_1fr] gap-8 items-start">
-        <aside className="flex flex-col gap-6">
-          <ResumePanel 
-            isBusy={isBusy} 
-            setStatus={setStatus} 
-            setResumeIndexed={setResumeIndexed}
-            setSessionId={setSessionId}
-          />
-          <CompanyConfigPanel 
-            isBusy={isBusy} 
-            setStatus={setStatus} 
-            resumeIndexed={resumeIndexed}
-          />
-        </aside>
-
-        <div className="flex flex-col gap-6 w-full">
-          {view === 'interview' ? (
-            <InterviewPanel 
-              interviewActive={interviewActive} 
-              isBusy={isBusy} 
-              messages={messages} 
-              mode={mode}
-              setMode={setMode}
-              durationMinutes={durationMinutes}
-              setDurationMinutes={setDurationMinutes}
-              onStart={handleStartInterview} 
-              onReset={handleReset} 
-              onSendText={handleSendText}
-              ttsUrl={ttsUrl}
-              isInterviewCompleted={isInterviewCompleted}
-              setIsInterviewCompleted={setIsInterviewCompleted}
-              onViewFeedback={() => setView('feedback')}
-            />
-          ) : (
-            <FeedbackPanel onRestart={handleReset} />
-          )}
-
-          {resumeIndexed && (
-            <details className="mt-4 border border-app-border bg-bg-0/50">
-              <summary className="p-3 text-[11px] font-mono tracking-widest text-text-3 cursor-pointer hover:text-text-2 hover:bg-bg-1 transition-colors select-none">
-                ADVANCED: RAG DEBUG
-              </summary>
-              <div className="p-4 border-t border-app-border">
-                <RagPanel 
-                  isBusy={isBusy} 
-                  resumeIndexed={resumeIndexed} 
-                  setStatus={setStatus} 
-                />
-              </div>
-            </details>
-          )}
+  if (!isLoaded) {
+    return (
+      <div className="h-screen w-full bg-[#050505] flex flex-col items-center justify-center gap-4 text-[#8B5CF6] font-mono tracking-widest text-xs">
+        <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 p-2 flex items-center justify-center shadow-[0_0_25px_rgba(139,92,246,0.3)] animate-pulse">
+          <img src="/logo.png" alt="RAATI Logo" className="w-full h-full object-contain" />
         </div>
-      </main>
-    </div>
+        <span>LOADING RAATI SYSTEM...</span>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <CustomCursor />
+      
+      {/* Background Starfield & Northern Lights Ambient Glow */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <StarBackground />
+        <video 
+          autoPlay 
+          loop 
+          muted 
+          playsInline 
+          className="absolute inset-0 w-full h-full object-cover opacity-25"
+          preload="auto"
+        >
+          <source src="/assets/videos/northern-lights.mp4" type="video/mp4" />
+        </video>
+        <div className="absolute inset-0 bg-gradient-to-r from-[#050505] via-[#050505]/60 to-[#050505]/80"></div>
+        <div className="absolute top-[-20%] right-[-10%] w-[650px] h-[650px] bg-primary/25 rounded-full blur-[140px]"></div>
+        <div className="absolute bottom-[-20%] left-[-10%] w-[650px] h-[650px] bg-secondary/20 rounded-full blur-[140px]"></div>
+      </div>
+
+      {/* Clerk Login Overlay if not signed in */}
+      {!isSignedIn && (
+        <div className="flex items-center justify-center min-h-screen w-full h-full fixed inset-0 z-[100] bg-black/70 backdrop-blur-md">
+          <SignIn routing="hash" />
+        </div>
+      )}
+
+      {isSignedIn && (
+        <>
+          <DemoModal isOpen={isDemoOpen} onClose={() => setIsDemoOpen(false)} />
+          <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+          
+          <div id="app-container" className="flex h-screen w-full overflow-hidden relative z-10">
+            {/* Navigation Sidebar */}
+            <Sidebar view={view} setView={setView} userPlan={null} />
+            
+            <div className="flex-1 flex flex-col h-full overflow-hidden relative">
+              {/* Header Top Bar */}
+              <header className="h-[72px] flex items-center justify-between px-8 shrink-0 relative z-50 border-b border-white/5">
+                <h2 className="font-hero text-2xl text-white capitalize">{view.replace('-', ' ')}</h2>
+                <div className="flex items-center gap-5">
+                  <button 
+                    onClick={() => setIsHelpOpen(true)} 
+                    className="interactive text-zinc-400 hover:text-white transition-colors p-2 rounded-xl hover:bg-white/5"
+                    title="Help & Info"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  </button>
+                  <div className="interactive flex items-center justify-center">
+                    <UserButton 
+                      appearance={{
+                        elements: {
+                          avatarBox: "w-8 h-8 rounded-full border border-white/20 hover:border-primary transition-colors"
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+              </header>
+
+              {/* Main View Display Area */}
+              <div id="views-container" className="relative flex-1 w-full max-w-[92%] mx-auto overflow-hidden">
+                
+                {/* 1. HOME VIEW */}
+                <div id="view-home" className="view-container absolute inset-0 pt-8 pb-20 overflow-y-auto overflow-x-hidden hidden-scrollbar" style={{ display: 'none' }}>
+                  <HeroSection 
+                    setView={setView} 
+                    setIsDemoOpen={setIsDemoOpen} 
+                    resumeAnalysis={null} 
+                    resumeIndexed={resumeIndexed}
+                  />
+                </div>
+
+                {/* 2. SETUP (RESUME / CONFIG) VIEW */}
+                <div id="view-resume" className="view-container absolute inset-0 pt-8 pb-20 overflow-y-auto overflow-x-hidden hidden-scrollbar" style={{ display: 'none' }}>
+                  <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="flex flex-col gap-6">
+                      <ResumePanel isBusy={isBusy} setStatus={setStatus} setResumeIndexed={setResumeIndexed} setSessionId={setSessionId} />
+                      <CompanyConfigPanel isBusy={isBusy} setStatus={setStatus} resumeIndexed={resumeIndexed} />
+                    </div>
+                    <div className="flex flex-col gap-6">
+                      <RagPanel isBusy={isBusy} resumeIndexed={resumeIndexed} setStatus={setStatus} />
+                      <div className="glass-card-dark p-6 rounded-3xl border border-primary/30 flex flex-col justify-between items-center text-center">
+                        <h3 className="text-lg font-bold text-primary mb-2">Ready to Interview?</h3>
+                        <p className="text-sm text-zinc-400 mb-4">Make sure your resume is indexed before continuing.</p>
+                        <button 
+                          onClick={() => setView('interview')} 
+                          disabled={!resumeIndexed}
+                          className="interactive bg-primary disabled:opacity-50 text-white px-6 py-2.5 rounded-full font-bold w-full hover:scale-105 transition-transform cursor-pointer"
+                        >
+                          Go to Mock Interview
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. INTERVIEW VIEW */}
+                <div id="view-interview" className="view-container absolute inset-0 pt-8 pb-20 overflow-y-auto overflow-x-hidden hidden-scrollbar" style={{ display: 'none' }}>
+                  <InterviewPanel 
+                    interviewActive={interviewActive} 
+                    isBusy={isBusy} 
+                    messages={messages} 
+                    mode={mode}
+                    setMode={setMode}
+                    durationMinutes={durationMinutes}
+                    setDurationMinutes={setDurationMinutes}
+                    onStart={handleStartInterview} 
+                    onReset={handleReset} 
+                    onSendText={handleSendText}
+                    ttsUrl={ttsUrl}
+                    isInterviewCompleted={isInterviewCompleted}
+                    setIsInterviewCompleted={setIsInterviewCompleted}
+                    onViewFeedback={() => setView('performance')}
+                    setLatestEvaluation={() => {}} 
+                    setInterviewCount={() => {}}
+                    resumeIndexed={resumeIndexed}
+                    setView={setView}
+                  />
+                </div>
+
+                {/* 4. PERFORMANCE VIEW */}
+                <div id="view-performance" className="view-container absolute inset-0 pt-8 pb-20 overflow-y-auto overflow-x-hidden hidden-scrollbar" style={{ display: 'none' }}>
+                  {isInterviewCompleted ? (
+                    <FeedbackPanel onRestart={handleReset} />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center min-h-[60vh] text-zinc-500 text-center">
+                      <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4 border border-white/10">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-zinc-400"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                      </div>
+                      <h2 className="text-xl font-bold text-white mb-2">No Evaluation Report Yet</h2>
+                      <p className="text-zinc-400 text-sm max-w-sm mb-6">Complete a mock interview session to generate your AI feedback report.</p>
+                      <button 
+                        onClick={() => setView('interview')}
+                        className="interactive bg-primary hover:bg-primary/90 text-white px-6 py-2.5 rounded-full font-bold transition-all hover:scale-105 cursor-pointer"
+                      >
+                        Start Mock Interview
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </>
   );
 }
 

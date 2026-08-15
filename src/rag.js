@@ -12,10 +12,11 @@ const COLLECTION = process.env.QDRANT_COLLECTION;
 /**
  * @param {string} question    - Natural-language question
  * @param {string} sessionId   - Filter results to this session's vectors
+ * @param {string} userId      - Filter results to this user's vectors for isolation
  * @param {number} topK        - Number of chunks to retrieve (default: 3)
  * @returns {Array<{text, score, chunkIndex, source}>}
  */
-async function retrieveChunks(question, sessionId, topK = 3) {
+async function retrieveChunks(question, sessionId, userId, topK = 3) {
   // 1. Embed the question
   const embResp = await openai.embeddings.create({
     model: 'text-embedding-3-small',
@@ -23,14 +24,16 @@ async function retrieveChunks(question, sessionId, topK = 3) {
   });
   const queryVector = embResp.data[0].embedding;
 
-  // 2. Search Qdrant (filtered to this session's vectors)
+  const mustConditions = [];
+  if (sessionId) mustConditions.push({ key: 'sessionId', match: { value: sessionId } });
+  if (userId) mustConditions.push({ key: 'userId', match: { value: userId } });
+
+  // 2. Search Qdrant (filtered to this session's and user's vectors)
   const response = await qdrant.query(COLLECTION, {
     query:       queryVector,
     limit:       topK,
     with_payload: true,
-    filter: sessionId
-      ? { must: [{ key: 'sessionId', match: { value: sessionId } }] }
-      : undefined,
+    filter: mustConditions.length > 0 ? { must: mustConditions } : undefined,
   });
   const searchResult = response.points;
 

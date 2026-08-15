@@ -1,81 +1,55 @@
-@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@900&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@700&display=swap');
 
-@theme {
-  --color-bg-0: #000000;
-  --color-bg-1: #0a0a0a;
-  --color-bg-2: #111111;
-  --color-bg-3: #1a1a1a;
-
-  --color-accent: #00e599;
-  --color-accent-h: #00ffaa;
-  --color-accent-2: #00cc88;
-  --color-success: #00e599;
-  --color-warn: #eab308;
-  --color-danger: #ef4444;
-
-  --color-text-1: #f5f5f5;
-  --color-text-2: #a3a3a3;
-  --color-text-3: #525252;
-
-  --color-app-border: rgba(255, 255, 255, 0.1);
-  --color-border-h: rgba(0, 229, 153, 0.4);
-
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-
-  --shadow-card: none;
-  --shadow-btn: none;
+/* Typography System */
+body {
+  font-family: 'Inter', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #050505;
+  color: #ffffff;
+  overflow-x: hidden;
 }
 
-@layer base {
-  html, body {
-    height: 100%;
-    background-color: var(--color-bg-0);
-    color: var(--color-text-1);
-    font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  ::-webkit-scrollbar { width: 6px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--color-bg-3); border-radius: 0px; }
+/* 1. Archivo — Hero Headings */
+.font-hero, .hero-heading {
+  font-family: 'Archivo', sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
 }
 
-@layer utilities {
-  .technical-grid {
-    background-size: 32px 32px;
-    background-image: 
-      linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  }
+/* 2. Space Grotesk — RAATI Brand Wordmark */
+.font-brand, .raati-brand {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
 
-  .loading-dots::after {
-    content: '...';
-    animation: dots 1.2s steps(4, end) infinite;
-  }
-  @keyframes dots {
-    0%   { content: ''; }
-    25%  { content: '.'; }
-    50%  { content: '..'; }
-    75%  { content: '...'; }
-    100% { content: ''; }
-  }
+/* Custom Scrollbars */
+.hidden-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hidden-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
 
-  .mic-pulse {
-    animation: mic-pulse 2s infinite;
-  }
-  @keyframes mic-pulse {
-    0%,100% { box-shadow: 0 0 0 0 rgba(0, 229, 153, 0.3); border-color: rgba(0, 229, 153, 1); }
-    50%      { box-shadow: 0 0 0 8px rgba(0, 229, 153, 0); border-color: rgba(0, 229, 153, 0.5); }
-  }
-  
-  .fade-up {
-    animation: fadeUp 0.3s ease;
-  }
-  @keyframes fadeUp { 
-    from { opacity: 0; transform: translateY(8px); } 
-    to { opacity: 1; transform: none; } 
-  }
+/* Glassmorphism Utilities */
+.glass-card-dark {
+  background: rgba(17, 17, 17, 0.7);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Custom cursor reset for Clerk elements */
+body > *:not(#root),
+body > *:not(#root) *,
+[class*="cl-"], 
+[class*="cl-"] * {
+  cursor: auto !important;
+}
+
+body > *:not(#root) button, 
+[class*="cl-"] button {
+  cursor: pointer !important;
 }

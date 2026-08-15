@@ -1,8 +1,36 @@
+let getTokenProvider = null;
+
+export function setAuthTokenProvider(provider) {
+  getTokenProvider = provider;
+}
+
+async function fetchWithAuth(url, options = {}) {
+  const headers = new Headers(options.headers || {});
+  
+  if (getTokenProvider) {
+    try {
+      const token = await getTokenProvider();
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+    } catch (err) {
+      console.error('Failed to get auth token', err);
+    }
+  }
+
+  // Remove Content-Type header if sending FormData so browser can set boundary
+  if (options.body instanceof FormData) {
+    headers.delete('Content-Type');
+  }
+
+  return fetch(url, { ...options, headers });
+}
+
 export async function uploadResume(file) {
   const formData = new FormData();
   formData.append('resume', file);
   
-  const res = await fetch('/api/resume/upload', {
+  const res = await fetchWithAuth('/api/resume/upload', {
     method: 'POST',
     body: formData,
   });
@@ -16,7 +44,7 @@ export async function uploadResume(file) {
 }
 
 export async function testRag(question) {
-  const res = await fetch('/api/rag/test', {
+  const res = await fetchWithAuth('/api/rag/test', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ question }),
@@ -27,14 +55,14 @@ export async function testRag(question) {
 }
 
 export async function resetSession() {
-  const res = await fetch('/api/interview/reset', { method: 'POST' });
+  const res = await fetchWithAuth('/api/interview/reset', { method: 'POST' });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Reset failed');
   return data;
 }
 
 export async function sendMessage(message) {
-  const res = await fetch('/api/interview/message', {
+  const res = await fetchWithAuth('/api/interview/message', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message }),
@@ -44,10 +72,8 @@ export async function sendMessage(message) {
   return data;
 }
 
-
-
 export async function startInterview(durationMinutes) {
-  const res = await fetch('/api/interview/start', {
+  const res = await fetchWithAuth('/api/interview/start', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ durationMinutes }),
@@ -58,7 +84,7 @@ export async function startInterview(durationMinutes) {
 }
 
 export async function endInterview(reason) {
-  const res = await fetch('/api/interview/end', {
+  const res = await fetchWithAuth('/api/interview/end', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ reason }),
@@ -72,7 +98,7 @@ export async function transcribeAudio(audioBlob, ext = 'webm') {
   const formData = new FormData();
   formData.append('audio', audioBlob, `recording.${ext}`);
 
-  const res = await fetch('/api/interview/transcribe', {
+  const res = await fetchWithAuth('/api/interview/transcribe', {
     method: 'POST',
     body: formData,
   });
@@ -82,7 +108,7 @@ export async function transcribeAudio(audioBlob, ext = 'webm') {
 }
 
 export async function speak(text) {
-  const res = await fetch('/api/interview/speak', {
+  const res = await fetchWithAuth('/api/interview/speak', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text }),
@@ -97,7 +123,7 @@ export async function speak(text) {
 }
 
 export async function saveCompanyConfig(config) {
-  const res = await fetch('/api/interview/config', {
+  const res = await fetchWithAuth('/api/interview/config', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(config),
@@ -108,14 +134,14 @@ export async function saveCompanyConfig(config) {
 }
 
 export async function generateEvaluation() {
-  const res = await fetch('/api/interview/evaluate');
+  const res = await fetchWithAuth('/api/interview/evaluate');
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Failed to generate evaluation');
   return data;
 }
 
 export async function recommendRoles() {
-  const res = await fetch('/api/resume/recommend-roles');
+  const res = await fetchWithAuth('/api/resume/recommend-roles');
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Failed to recommend roles');
   return data;

@@ -1,4 +1,4 @@
-# AI Mock Interviewer — Intelligent Recruitment Assistant
+# RAATI v2 — AI Mock Interviewer & Recruitment Assistant
 
 An intelligent, end-to-end recruitment assistant built for modern hiring. This platform simplifies candidate screening by parsing resumes, recommending roles, identifying skill gaps, and conducting AI-powered technical or behavioral mock interviews with detailed feedback.
 

@@ -2,28 +2,28 @@ import React from 'react';
 
 export default function InterviewModeToggle({ mode, setMode, disabled }) {
   return (
-    <div className="flex bg-bg-1 border border-app-border w-fit self-end">
+    <div className="flex bg-[#111] p-1 rounded-full border border-white/10 w-fit self-end relative z-10">
       <button
         onClick={() => setMode('text')}
         disabled={disabled}
-        className={`px-4 py-2 text-[11px] font-mono tracking-widest uppercase transition-all duration-200 cursor-pointer ${
+        className={`interactive flex items-center gap-2 px-6 py-2 text-[13px] font-bold rounded-full transition-all duration-300 cursor-pointer ${
           mode === 'text'
-            ? 'bg-accent text-bg-0 font-bold'
-            : 'text-text-3 hover:text-text-1 hover:bg-bg-2'
+            ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-[0_0_15px_rgba(249,115,22,0.4)]'
+            : 'text-zinc-400 hover:text-white bg-transparent'
         } disabled:opacity-50 disabled:cursor-not-allowed`}
       >
-        Text Mode
+        <span>✎</span> Text Mode
       </button>
       <button
         onClick={() => setMode('voice')}
         disabled={disabled}
-        className={`px-4 py-2 text-[11px] font-mono tracking-widest uppercase transition-all duration-200 cursor-pointer border-l border-app-border ${
+        className={`interactive flex items-center gap-2 px-6 py-2 text-[13px] font-bold rounded-full transition-all duration-300 cursor-pointer ${
           mode === 'voice'
-            ? 'bg-accent text-bg-0 font-bold'
-            : 'text-text-3 hover:text-text-1 hover:bg-bg-2'
+            ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-[0_0_15px_rgba(249,115,22,0.4)]'
+            : 'text-zinc-400 hover:text-white bg-transparent'
         } disabled:opacity-50 disabled:cursor-not-allowed`}
       >
-        Voice Mode
+        <span>🎙</span> Voice Mode
       </button>
     </div>
   );

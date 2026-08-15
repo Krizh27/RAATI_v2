@@ -68,11 +68,21 @@ async function ensureCollection() {
     await qdrant.createCollection(COLLECTION, {
       vectors: { size: VECTOR_SIZE, distance: 'Cosine' },
     });
+    console.log(`[Qdrant] Collection created.`);
+  }
+
+  try {
     await qdrant.createPayloadIndex(COLLECTION, {
       field_name: 'sessionId',
       field_schema: 'keyword',
     });
-    console.log(`[Qdrant] Collection and sessionId index created.`);
+    await qdrant.createPayloadIndex(COLLECTION, {
+      field_name: 'userId',
+      field_schema: 'keyword',
+    });
+    console.log(`[Qdrant] Payload indexes verified/created.`);
+  } catch (_err) {
+    // Usually means it already exists, which is fine
   }
 }
 
@@ -167,11 +177,12 @@ A research paper, tutorial, assignment, project documentation, job description, 
 }
 
 // ── Main indexing function ────────────────────────────────────────────────────
-async function indexResume(filePath, sessionId) {
+async function indexResume(filePath, sessionId, userId) {
   const filename = path.basename(filePath);
   console.log(`\n[Resume] ── Starting indexing ──────────────────────────`);
   console.log(`[Resume] File    : ${filename}`);
   console.log(`[Resume] Session : ${sessionId}`);
+  console.log(`[Resume] User    : ${userId}`);
 
   const { fullText, pageCount } = await validateResume(filePath);
 
@@ -224,6 +235,7 @@ async function indexResume(filePath, sessionId) {
         source:     filename,
         chunkIndex: i,
         sessionId,
+        userId,
       },
     });
 
