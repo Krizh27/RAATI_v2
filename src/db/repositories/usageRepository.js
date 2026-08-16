@@ -20,15 +20,25 @@ export async function recordUsage(clerkUserId, type, incrementValue = 1) {
        ${updateClause},
        updated_at = CURRENT_TIMESTAMP
      RETURNING *`,
-    [clerkUserId, today, incrementValue, type]
+    [clerkUserId, today, Math.max(1, Math.round(incrementValue)), type]
   );
   return rows[0];
 }
 
 export async function getDailyUsage(clerkUserId, dateString) {
+  const targetDate = dateString || new Date().toISOString().split('T')[0];
   const { rows } = await query(
     'SELECT * FROM usage WHERE clerk_user_id = $1 AND usage_date = $2',
-    [clerkUserId, dateString]
+    [clerkUserId, targetDate]
   );
+  if (rows.length === 0) {
+    return {
+      clerk_user_id: clerkUserId,
+      usage_date: targetDate,
+      text_interviews: 0,
+      voice_interviews: 0,
+      voice_seconds: 0
+    };
+  }
   return rows[0];
 }

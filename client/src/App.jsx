@@ -11,7 +11,8 @@ import FeedbackPanel from './components/FeedbackPanel';
 import DemoModal from './components/DemoModal';
 import HelpModal from './components/HelpModal';
 import HeroSection from './components/HeroSection';
-import { speak, resetSession, startInterview, setAuthTokenProvider } from './services/api';
+import PricingPanel from './components/PricingPanel';
+import { speak, resetSession, startInterview, setAuthTokenProvider, getUserPlanDetails, demoSwitchPlan } from './services/api';
 import { SignIn, UserButton, useAuth, useUser } from '@clerk/react';
 
 function App() {
@@ -25,6 +26,9 @@ function App() {
   const [isDemoOpen, setIsDemoOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
+  // User Plan & Entitlements state
+  const [userPlanDetails, setUserPlanDetails] = useState(null);
+
   // Interview state
   const [durationMinutes, setDurationMinutes] = useState(15);
   const [messages, setMessages] = useState([]);
@@ -37,11 +41,22 @@ function App() {
   const { getToken } = useAuth();
   const { isLoaded, isSignedIn } = useUser();
 
+  const fetchPlanDetails = async () => {
+    try {
+      const data = await getUserPlanDetails();
+      setUserPlanDetails(data);
+    } catch (err) {
+      console.error('[App] Failed to fetch user plan details:', err);
+    }
+  };
+
   useEffect(() => {
     setAuthTokenProvider(() => getToken());
-    // Clear legacy/stale localstorage flags
     localStorage.removeItem('raati_resumeIndexed');
-  }, [getToken]);
+    if (isSignedIn) {
+      fetchPlanDetails();
+    }
+  }, [getToken, isSignedIn]);
 
   // View Switching Animation (GSAP)
   useEffect(() => {
@@ -66,8 +81,11 @@ function App() {
     if (!resumeIndexed || isBusy) return;
     setIsBusy(true);
     setStatus('loading');
+    
+    let openingText = '';
     try {
-      await startInterview(durationMinutes);
+      const data = await startInterview(durationMinutes);
+      openingText = data.reply || "Hello! Welcome to your mock interview session. Could you start by introducing yourself and giving me an overview of your background?";
     } catch (err) {
       console.error('Failed to start interview on backend:', err);
       setStatus('error');
@@ -76,12 +94,10 @@ function App() {
     }
     
     setInterviewActive(true);
-    setMessages([]);
+    setIsInterviewCompleted(false);
+    setMessages([{ role: 'assistant', text: openingText }]);
     setIsBusy(false);
     setStatus('ready');
-    
-    const openingText = "Hello! I've reviewed your resume. Let's begin the interview. Could you start by giving me a brief introduction of yourself and your background?";
-    appendMessage('assistant', openingText);
     
     if (mode === 'voice') {
       try {
@@ -122,12 +138,30 @@ function App() {
       const data = await response.json();
       
       if (!response.ok) {
+        if (data.error && (data.error.includes('already been completed') || data.error.includes('expired'))) {
+          setIsInterviewCompleted(true);
+          setInterviewActive(false);
+        }
         throw new Error(data.error || 'Failed to get interview response');
       }
       
       const assistantText = data.reply;
       appendMessage('assistant', assistantText);
       setStatus('ready');
+      
+      const lowerAssistantText = (assistantText || '').toLowerCase();
+      const isCompleted = data.isCompleted || 
+        lowerAssistantText.includes('completed the interview') || 
+        lowerAssistantText.includes('completed your interview') ||
+        lowerAssistantText.includes('concludes our interview') ||
+        lowerAssistantText.includes('concludes the interview') ||
+        lowerAssistantText.includes('thank you for your time') ||
+        lowerAssistantText.includes('end of the interview');
+
+      if (isCompleted) {
+        setIsInterviewCompleted(true);
+        setInterviewActive(false);
+      }
       
       if (mode === 'voice') {
         try {
@@ -139,7 +173,12 @@ function App() {
         }
       }
     } catch (err) {
-      appendMessage('assistant', `⚠️ Error: ${err.message}`);
+      if (err.message && (err.message.includes('already been completed') || err.message.includes('expired'))) {
+        setIsInterviewCompleted(true);
+        setInterviewActive(false);
+      } else {
+        appendMessage('assistant', `⚠️ Error: ${err.message}`);
+      }
       setStatus('error');
     } finally {
       setIsBusy(false);
@@ -193,13 +232,22 @@ function App() {
           
           <div id="app-container" className="flex h-screen w-full overflow-hidden relative z-10">
             {/* Navigation Sidebar */}
-            <Sidebar view={view} setView={setView} userPlan={null} />
+            <Sidebar view={view} setView={setView} userPlan={userPlanDetails?.plan} />
             
             <div className="flex-1 flex flex-col h-full overflow-hidden relative">
               {/* Header Top Bar */}
               <header className="h-[72px] flex items-center justify-between px-8 shrink-0 relative z-50 border-b border-white/5">
                 <h2 className="font-hero text-2xl text-white capitalize">{view.replace('-', ' ')}</h2>
                 <div className="flex items-center gap-5">
+                  {userPlanDetails?.plan && (
+                    <div 
+                      onClick={() => setView('pricing')}
+                      className="interactive text-[11px] font-mono font-bold bg-primary/20 text-primary px-3 py-1 rounded-full border border-primary/30 cursor-pointer hover:bg-primary/30 transition-colors flex items-center gap-1.5"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+                      PLAN: {userPlanDetails.plan.name.toUpperCase()}
+                    </div>
+                  )}
                   <button 
                     onClick={() => setIsHelpOpen(true)} 
                     className="interactive text-zinc-400 hover:text-white transition-colors p-2 rounded-xl hover:bg-white/5"
@@ -257,7 +305,7 @@ function App() {
                 </div>
 
                 {/* 3. INTERVIEW VIEW */}
-                <div id="view-interview" className="view-container absolute inset-0 pt-8 pb-20 overflow-y-auto overflow-x-hidden hidden-scrollbar" style={{ display: 'none' }}>
+                <div id="view-interview" className="view-container absolute inset-0 pt-4 pb-6 overflow-y-auto overflow-x-hidden hidden-scrollbar" style={{ display: 'none' }}>
                   <InterviewPanel 
                     interviewActive={interviewActive} 
                     isBusy={isBusy} 
@@ -277,6 +325,8 @@ function App() {
                     setInterviewCount={() => {}}
                     resumeIndexed={resumeIndexed}
                     setView={setView}
+                    userPlanDetails={userPlanDetails}
+                    onRefreshPlan={fetchPlanDetails}
                   />
                 </div>
 
@@ -299,6 +349,15 @@ function App() {
                       </button>
                     </div>
                   )}
+                </div>
+
+                {/* 5. PRICING & PLANS VIEW */}
+                <div id="view-pricing" className="view-container absolute inset-0 pt-8 pb-20 overflow-y-auto overflow-x-hidden hidden-scrollbar" style={{ display: 'none' }}>
+                  <PricingPanel 
+                    userPlan={userPlanDetails?.plan} 
+                    usageDetails={userPlanDetails} 
+                    onPlanUpdated={(updated) => setUserPlanDetails(updated)} 
+                  />
                 </div>
 
               </div>

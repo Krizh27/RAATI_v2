@@ -202,11 +202,78 @@ async function chat(userMessage, retrievedChunks, companyConfig, userId) {
   console.log(`Retrieved chunks: ${retrievedChunks?.length || 0}`);
   console.log(`Question count : ${questionCount}/${MAX_QUESTIONS}`);
   console.log(`Generated reply: ${reply.substring(0, 150)}${reply.length > 150 ? '...' : ''}`);
-  console.log('=====================================\n');
+  const lowerReply = reply.toLowerCase();
+  const isCompletionText = 
+    lowerReply.includes('completed the interview') || 
+    lowerReply.includes('completed your interview') ||
+    lowerReply.includes('concludes our interview') ||
+    lowerReply.includes('concludes the interview') ||
+    lowerReply.includes('thank you for your time') ||
+    lowerReply.includes('end of the interview');
 
-  const isCompleted = questionCount > MAX_QUESTIONS;
+  const isCompleted = questionCount > MAX_QUESTIONS || isCompletionText;
   
   return { isCompleted, reply, retrievedChunks };
+}
+
+/**
+ * Initiate the interview by calling LLM with system prompt + resume context.
+ * 
+ * @param {Array}  retrievedChunks - Chunks from RAG retrieval
+ * @param {Object} companyConfig   - The company requirements object
+ * @param {string} userId          - Clerk user ID
+ * @returns {string} - Initial opening question from interviewer
+ */
+async function initiateInterview(retrievedChunks, companyConfig, userId) {
+  resetInterview(userId);
+  const conversationHistory = getHistory(userId);
+
+  let resumeContext = '';
+  if (retrievedChunks && retrievedChunks.length > 0) {
+    resumeContext = '\n\n---\nCANDIDATE RESUME CONTEXT (retrieved from vector database):\n';
+    retrievedChunks.forEach((c, i) => {
+      resumeContext += `\n[Chunk ${i + 1} | Score: ${c.score.toFixed(3)}]:\n${c.text}\n`;
+    });
+    resumeContext += '---\n';
+  }
+
+  const systemPrompt = getInterviewerSystemPrompt(1, companyConfig);
+
+  const initMessages = [
+    { role: 'system', content: systemPrompt + resumeContext },
+    { role: 'user', content: 'Candidate has just joined the interview room. Greet the candidate warmly, state the role/focus of this interview if configured, and ask your first tailored interview question based on their resume.' }
+  ];
+
+  console.log(`[Interview] Generating initial opening message for user ${userId}...`);
+
+  let reply = '';
+  try {
+    const completion = await openai.chat.completions.create({
+      model: MODEL,
+      messages: initMessages,
+      temperature: 0.7,
+      max_tokens: 400,
+    });
+
+    reply = completion.choices[0]?.message?.content || '';
+  } catch (err) {
+    console.error('[Interview Initiate Error]', err);
+  }
+
+  if (!reply) {
+    reply = "Hello! Welcome to your mock interview session. I've reviewed your resume. Could you start by introducing yourself and giving me an overview of your technical background?";
+  }
+
+  // Save initial assistant message in conversation history
+  conversationHistory.push({ role: 'assistant', content: reply });
+
+  console.log('\n========== INITIAL INTERVIEW MESSAGE ==========');
+  console.log(`User ID        : ${userId}`);
+  console.log(`Company role   : ${companyConfig?.role || 'None'}`);
+  console.log(`Opening reply  : ${reply.substring(0, 150)}...`);
+  console.log('===============================================\n');
+
+  return reply;
 }
 
 /**
@@ -220,4 +287,5 @@ function getConversationHistory(userId) {
   return getHistory(userId);
 }
 
-export { chat, resetInterview, getHistoryLength, getConversationHistory };
+export { chat, initiateInterview, resetInterview, getHistoryLength, getConversationHistory };
+

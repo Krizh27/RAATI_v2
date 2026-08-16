@@ -150,3 +150,28 @@ export async function recommendRoles() {
 export function getPdfDownloadUrl() {
   return '/api/interview/report/pdf';
 }
+
+export async function getUserPlanDetails() {
+  const res = await fetchWithAuth('/api/user/plan');
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to fetch plan details');
+  return data;
+}
+
+export async function demoSwitchPlan(planId) {
+  const res = await fetchWithAuth('/api/user/demo-switch-plan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ planId }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to switch demo plan');
+  return data;
+}
+
+export async function checkRealtimeEntitlement() {
+  const res = await fetchWithAuth('/api/user/realtime-check', { method: 'POST' });
+  const data = await res.json();
+  return data;
+}
+

@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import Conversation from './Conversation';
 import ResponseInput from './ResponseInput';
 import InterviewModeToggle from './InterviewModeToggle';
-import { endInterview, generateEvaluation } from '../services/api';
+import { endInterview, generateEvaluation, demoSwitchPlan } from '../services/api';
 
 export default function InterviewPanel({
   interviewActive,
@@ -22,7 +22,9 @@ export default function InterviewPanel({
   setLatestEvaluation,
   setInterviewCount,
   resumeIndexed,
-  setView
+  setView,
+  userPlanDetails,
+  onRefreshPlan
 }) {
   const audioRef = useRef(null);
   const [draftText, setDraftText] = useState('');
@@ -36,8 +38,11 @@ export default function InterviewPanel({
   const [customVal, setCustomVal] = useState('');
   const [isCustom, setIsCustom] = useState(false);
   
-  // Missing resume modal state
+  // Modals state
   const [showNoResumeModal, setShowNoResumeModal] = useState(false);
+  const [showVoiceGatedModal, setShowVoiceGatedModal] = useState(false);
+  const [showVoiceLimitModal, setShowVoiceLimitModal] = useState(false);
+  const [switchingPlan, setSwitchingPlan] = useState(false);
 
   useEffect(() => {
     if (ttsUrl && audioRef.current) {
@@ -135,20 +140,86 @@ export default function InterviewPanel({
     }
   };
 
+  const handleModeChange = (newMode) => {
+    if (newMode === 'voice') {
+      const plan = userPlanDetails?.plan;
+      if (plan && !plan.voiceMode) {
+        setShowVoiceGatedModal(true);
+        return;
+      }
+      if (userPlanDetails?.remainingVoiceSeconds <= 0) {
+        setShowVoiceLimitModal(true);
+        return;
+      }
+    }
+    setMode(newMode);
+  };
+
   const handleStartClick = () => {
     if (!resumeIndexed) {
       setShowNoResumeModal(true);
       return;
     }
+
+    if (mode === 'voice') {
+      const plan = userPlanDetails?.plan;
+      if (plan && !plan.voiceMode) {
+        setShowVoiceGatedModal(true);
+        return;
+      }
+      if (userPlanDetails?.remainingVoiceSeconds <= 0) {
+        setShowVoiceLimitModal(true);
+        return;
+      }
+    }
+
     onStart();
   };
 
-  const handleCustomDurationChange = (e) => {
-    const val = parseInt(e.target.value, 10);
-    setCustomVal(e.target.value);
-    if (!isNaN(val) && val >= 1 && val <= 120) {
-      setDurationMinutes(val);
+  const handleUpgradeToVoiceFree = async () => {
+    setSwitchingPlan(true);
+    try {
+      await demoSwitchPlan('voice_free');
+      if (onRefreshPlan) await onRefreshPlan();
+      setShowVoiceGatedModal(false);
+      setMode('voice');
+    } catch (e) {
+      console.error('Failed to switch plan to voice_free:', e);
+    } finally {
+      setSwitchingPlan(false);
     }
+  };
+
+  const handleUpgradeToPro = async () => {
+    setSwitchingPlan(true);
+    try {
+      await demoSwitchPlan('pro');
+      if (onRefreshPlan) await onRefreshPlan();
+      setShowVoiceLimitModal(false);
+      setMode('voice');
+    } catch (e) {
+      console.error('Failed to switch plan to pro:', e);
+    } finally {
+      setSwitchingPlan(false);
+    }
+  };
+
+  const handleCustomDurationChange = (e) => {
+    const raw = e.target.value;
+    setCustomVal(raw);
+    const val = parseInt(raw, 10);
+    if (!isNaN(val)) {
+      const clamped = Math.min(Math.max(val, 1), 30);
+      setDurationMinutes(clamped);
+    }
+  };
+
+  const handleCustomBlur = () => {
+    let val = parseInt(customVal, 10);
+    if (isNaN(val) || val < 1) val = 1;
+    if (val > 30) val = 30;
+    setCustomVal(val.toString());
+    setDurationMinutes(val);
   };
 
   // Progress logic
@@ -157,7 +228,79 @@ export default function InterviewPanel({
   const progressPercent = Math.min((currentQuestionApprox / totalQuestionsEstimate) * 100, 100);
 
   return (
-    <section className="flex flex-col h-full max-w-5xl mx-auto w-full relative pb-6">
+    <section className="flex flex-col min-h-full max-w-5xl mx-auto w-full relative pb-4 gap-3">
+      {/* VOICE GATED MODAL (FREE USER SELECTS VOICE) */}
+      {showVoiceGatedModal && (
+        <div className="absolute inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-md rounded-3xl transition-all">
+          <div className="glass-card-dark border border-primary/30 rounded-3xl p-8 max-w-md w-full text-center shadow-[0_20px_60px_rgba(139,92,246,0.3)]">
+            <div className="w-16 h-16 bg-primary/20 text-primary rounded-full flex items-center justify-center mx-auto mb-5 text-3xl font-bold shadow-[0_0_20px_rgba(139,92,246,0.4)]">
+              🎙
+            </div>
+            <h3 className="text-2xl font-extrabold text-white mb-2">Voice Mode Demo Plan Required</h3>
+            <p className="text-zinc-400 text-sm mb-6 leading-relaxed">
+              Voice interviews are available on the <strong>Voice Free</strong> demo plan. Upgrade for free to test Whisper STT and TTS voice capabilities.
+            </p>
+            <div className="flex flex-col gap-3">
+              <button 
+                onClick={handleUpgradeToVoiceFree}
+                disabled={switchingPlan}
+                className="interactive w-full bg-gradient-to-r from-primary to-secondary text-white py-3.5 px-4 rounded-full font-bold hover:scale-105 transition-all shadow-[0_0_20px_rgba(139,92,246,0.4)] disabled:opacity-50"
+              >
+                {switchingPlan ? 'Activating Voice Free...' : 'Try Voice Free (Demo)'}
+              </button>
+              <button 
+                onClick={() => { setShowVoiceGatedModal(false); setView('pricing'); }}
+                className="interactive w-full bg-white/5 border border-white/10 text-white py-3 px-4 rounded-full font-bold hover:bg-white/10 transition-colors text-xs"
+              >
+                View Plans & Entitlements
+              </button>
+              <button 
+                onClick={() => { setShowVoiceGatedModal(false); setMode('text'); }}
+                className="interactive text-zinc-400 hover:text-white text-xs py-2 transition-colors cursor-pointer"
+              >
+                Continue in Text Mode
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* VOICE DAILY LIMIT REACHED MODAL */}
+      {showVoiceLimitModal && (
+        <div className="absolute inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-md rounded-3xl transition-all">
+          <div className="glass-card-dark border border-red-500/30 rounded-3xl p-8 max-w-md w-full text-center shadow-[0_20px_60px_rgba(239,68,68,0.2)]">
+            <div className="w-16 h-16 bg-red-500/20 text-red-400 rounded-full flex items-center justify-center mx-auto mb-5 text-3xl font-bold">
+              ⏱
+            </div>
+            <h3 className="text-2xl font-extrabold text-white mb-2">Daily Voice Limit Reached</h3>
+            <p className="text-zinc-400 text-sm mb-6 leading-relaxed">
+              Your daily voice interview limit has been reached. Upgrade to <strong>Pro</strong> to get 30 minutes of voice interviews per day.
+            </p>
+            <div className="flex flex-col gap-3">
+              <button 
+                onClick={handleUpgradeToPro}
+                disabled={switchingPlan}
+                className="interactive w-full bg-gradient-to-r from-primary to-secondary text-white py-3.5 px-4 rounded-full font-bold hover:scale-105 transition-all shadow-[0_0_20px_rgba(249,115,22,0.4)] disabled:opacity-50"
+              >
+                {switchingPlan ? 'Upgrading to Pro...' : 'Upgrade to Pro (Demo)'}
+              </button>
+              <button 
+                onClick={() => { setShowVoiceLimitModal(false); setView('pricing'); }}
+                className="interactive w-full bg-white/5 border border-white/10 text-white py-3 px-4 rounded-full font-bold hover:bg-white/10 transition-colors text-xs"
+              >
+                View All Plans
+              </button>
+              <button 
+                onClick={() => { setShowVoiceLimitModal(false); setMode('text'); }}
+                className="interactive text-zinc-400 hover:text-white text-xs py-2 transition-colors cursor-pointer"
+              >
+                Switch to Text Mode
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* NO RESUME MODAL */}
       {showNoResumeModal && (
         <div className="absolute inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm transition-all duration-300 rounded-3xl">
@@ -215,7 +358,7 @@ export default function InterviewPanel({
                     Continue Interview
                   </button>
                   <button onClick={handleManualEnd} className="interactive w-full bg-transparent border border-red-500/50 text-red-400 py-3 px-4 rounded-full font-bold hover:bg-red-500/10 transition-colors">
-                    End Interview
+                    End Interview Now
                   </button>
                 </>
               )}
@@ -224,22 +367,24 @@ export default function InterviewPanel({
         </div>
       )}
 
-      {/* TOP CONTROLS */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-        <div className="flex gap-4 items-center">
-          {!interviewActive && (
+      {/* TOP CONTROLS & MODE TOGGLE */}
+      <div className="flex flex-wrap items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-3">
+          {!interviewActive ? (
             <button
               onClick={handleStartClick}
-              disabled={interviewActive || isBusy}
-              className="interactive bg-gradient-to-r from-primary to-secondary text-white py-2.5 px-8 text-[14px] rounded-full font-bold cursor-pointer transition-all duration-300 inline-flex items-center justify-center gap-2 disabled:opacity-40 hover:scale-105 hover:shadow-[0_0_20px_rgba(249,115,22,0.4)]"
+              disabled={isBusy}
+              className="interactive bg-gradient-to-r from-primary to-secondary text-white py-2.5 px-8 text-[14px] font-bold rounded-full cursor-pointer transition-all duration-300 shadow-[0_0_20px_rgba(249,115,22,0.4)] flex items-center justify-center gap-2 hover:scale-105 disabled:opacity-50"
             >
               ▶ Start Interview
             </button>
-          )}
-          {interviewActive && !isInterviewCompleted && (
-            <div className="flex items-center gap-6 glass-card-dark border border-white/10 px-6 py-2 rounded-full">
-              <div className={`font-mono text-xl font-bold tracking-wider ${timeLeft <= 60 ? 'text-red-400 animate-pulse' : 'text-primary'}`}>
-                {formatTime(timeLeft)}
+          ) : (
+            <div className="flex items-center gap-2">
+              <div className="glass-card-dark border border-white/10 px-5 py-2 rounded-full flex items-center gap-3">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+                <span className="text-xs font-mono font-bold text-white tracking-widest">
+                  {formatTime(timeLeft)}
+                </span>
               </div>
               <button
                 onClick={() => {
@@ -263,28 +408,28 @@ export default function InterviewPanel({
           )}
         </div>
         
-        <InterviewModeToggle mode={mode} setMode={setMode} disabled={isBusy} />
+        <InterviewModeToggle mode={mode} setMode={handleModeChange} disabled={isBusy} />
       </div>
 
       {/* DURATION SELECTOR */}
       {!interviewActive && (
-        <div className="glass-card-dark border border-white/5 rounded-3xl p-8 mb-6 relative overflow-hidden group">
+        <div className="glass-card-dark border border-white/5 rounded-3xl p-5 mb-3 relative overflow-hidden group shrink-0">
           <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[80px] rounded-full pointer-events-none"></div>
-          <h2 className="text-[13px] font-bold uppercase tracking-widest text-zinc-400 mb-2">Interview Duration</h2>
-          <p className="text-sm text-zinc-500 mb-6">Choose how long you want your AI interview to last.</p>
-          <div className="flex flex-wrap items-center gap-3 relative z-10">
-            {[5, 10, 15, 30].map(min => (
+          <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-1">Interview Duration</h2>
+          <p className="text-xs text-zinc-500 mb-4">Choose how long you want your AI interview to last.</p>
+          <div className="flex flex-wrap items-center gap-2.5 relative z-10">
+            {[1, 5, 10, 15, 30].map(min => (
               <button
                 key={min}
                 onClick={() => handleDurationSelect(min)}
-                className={`interactive py-2.5 px-6 rounded-full text-[13px] font-bold transition-all duration-300 ${!isCustom && durationMinutes === min ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-[0_0_15px_rgba(249,115,22,0.3)]' : 'bg-[#111] border border-white/10 text-zinc-400 hover:border-white/30 hover:text-white'}`}
+                className={`interactive py-2 px-5 rounded-full text-xs font-bold transition-all duration-300 ${!isCustom && durationMinutes === min ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-[0_0_15px_rgba(249,115,22,0.3)]' : 'bg-[#111] border border-white/10 text-zinc-400 hover:border-white/30 hover:text-white'}`}
               >
                 {min} MIN
               </button>
             ))}
             <button
               onClick={() => handleDurationSelect('custom')}
-              className={`interactive py-2.5 px-6 rounded-full text-[13px] font-bold transition-all duration-300 ${isCustom ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-[0_0_15px_rgba(249,115,22,0.3)]' : 'bg-[#111] border border-white/10 text-zinc-400 hover:border-white/30 hover:text-white'}`}
+              className={`interactive py-2 px-5 rounded-full text-xs font-bold transition-all duration-300 ${isCustom ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-[0_0_15px_rgba(249,115,22,0.3)]' : 'bg-[#111] border border-white/10 text-zinc-400 hover:border-white/30 hover:text-white'}`}
             >
               CUSTOM
             </button>
@@ -293,12 +438,14 @@ export default function InterviewPanel({
                 <input
                   type="number"
                   min="1"
-                  max="120"
+                  max="30"
                   value={customVal}
                   onChange={handleCustomDurationChange}
-                  placeholder="Mins"
-                  className="interactive w-20 bg-[#111] border border-white/20 rounded-full text-center py-2 text-[13px] font-bold text-white outline-none focus:border-primary transition-colors"
+                  onBlur={handleCustomBlur}
+                  placeholder="1-30 min"
+                  className="interactive w-24 bg-[#111] border border-white/20 rounded-full text-center py-1.5 text-xs font-bold text-white outline-none focus:border-primary transition-colors"
                 />
+                <span className="text-[11px] text-zinc-400 font-mono">(1-30 min)</span>
               </div>
             )}
           </div>
@@ -306,7 +453,7 @@ export default function InterviewPanel({
       )}
 
       {/* CONVERSATION AREA */}
-      <div className="glass-card-dark border border-white/5 rounded-3xl p-8 flex flex-col flex-1 overflow-hidden relative">
+      <div className="glass-card-dark border border-white/5 rounded-3xl p-6 flex flex-col flex-1 min-h-[220px] overflow-hidden relative">
         <div className="flex justify-between items-center mb-6 border-b border-white/10 pb-4 shrink-0">
           <h2 className="text-[14px] font-bold uppercase tracking-widest text-zinc-400 flex items-center gap-2">
             <span className="text-[16px]">💬</span> CONVERSATION

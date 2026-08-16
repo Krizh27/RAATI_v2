@@ -115,14 +115,14 @@ export default function Interactive3DCard({ onClick, resumeAnalysis }) {
           </div>
         </div>
 
-        {/* Floating Score Badge */}
+        {/* Floating Status Badge */}
         <div 
           className="absolute -top-3 -right-3 bg-black/60 backdrop-blur-2xl rounded-2xl border border-white/15 p-3.5 shadow-[0_20px_40px_rgba(0,0,0,0.8)] group-hover:border-primary/50 transition-all duration-300"
           style={{ transform: 'translateZ(50px)' }}
         >
-          <div className="text-[9px] font-bold font-mono text-zinc-400 uppercase tracking-widest mb-0.5">Resume Score</div>
-          <div className="text-2xl font-extrabold text-primary tracking-tight drop-shadow-[0_0_15px_rgba(139,92,246,0.6)]">
-            {resumeAnalysis?.scores?.overall || 94}<span className="text-lg">%</span>
+          <div className="text-[9px] font-bold font-mono text-zinc-400 uppercase tracking-widest mb-0.5">Status</div>
+          <div className="text-sm font-extrabold text-primary tracking-tight drop-shadow-[0_0_15px_rgba(139,92,246,0.6)]">
+            AI READY
           </div>
         </div>
       </div>

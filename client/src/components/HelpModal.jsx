@@ -55,10 +55,10 @@ const HelpModal = ({ isOpen, onClose }) => {
 
           <section>
             <h3 className="text-sm font-bold text-[#3b82f6] uppercase tracking-wider mb-3 flex items-center gap-2">
-              <span className="text-lg">📄</span> Resume Analysis
+              <span className="text-lg">📄</span> Resume Indexing
             </h3>
             <div className="bg-white/5 border border-white/5 rounded-xl p-4 text-zinc-300 text-sm leading-relaxed">
-              Once uploaded, your resume is scored out of 100%. This score reflects ATS-readiness, impact phrasing, and completeness. You can view detailed feedback and extracted data in the <strong>Analysis</strong> workspace.
+              Once uploaded, your resume is verified and chunked into a vector database (RAG). This allows the AI interviewer to generate personalized questions directly grounded in your experience.
             </div>
           </section>
 

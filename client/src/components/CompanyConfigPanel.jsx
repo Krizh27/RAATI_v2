@@ -22,17 +22,21 @@ export default function CompanyConfigPanel({ isBusy, setStatus, resumeIndexed })
     setConfig(prev => ({ ...prev, [name]: value }));
   };
 
+  const [recommendError, setRecommendError] = useState('');
+
   const handleRecommend = async () => {
     if (recommending || !resumeIndexed) return;
     setIsOpen(true);
     setRecommending(true);
+    setRecommendError('');
     setStatus('loading');
     try {
       const data = await recommendRoles();
       setRecommendedRoles(data.roles || []);
       setStatus('ready');
     } catch (err) {
-      console.error(err);
+      console.error('Recommend roles error:', err);
+      setRecommendError(err.message || 'Failed to analyze resume for role recommendations.');
       setStatus('error');
     } finally {
       setRecommending(false);
@@ -125,6 +129,12 @@ export default function CompanyConfigPanel({ isBusy, setStatus, resumeIndexed })
           </button>
         )}
       </div>
+
+      {recommendError && (
+        <div className="mb-6 p-4 border border-red-500/20 bg-red-500/10 text-red-400 rounded-2xl text-xs font-medium">
+          ⚠️ {recommendError}
+        </div>
+      )}
 
       {recommendedRoles.length > 0 && (
         <div className="mb-6 p-5 border border-primary/20 bg-primary/5 rounded-2xl">

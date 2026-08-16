@@ -6,10 +6,9 @@ const Sidebar = ({ currentView, setView, userPlan }) => {
   const navItems = [
     { id: 'home', label: 'Home', icon: <><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></> },
     { id: 'resume', label: 'Resume', icon: <><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /></> },
-    { id: 'dashboard', label: 'Dashboard', icon: <><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></> },
-    { id: 'analysis', label: 'Analysis', icon: <><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /><path d="M22 12A10 10 0 0 0 12 2v10z" /></> },
     { id: 'interview', label: 'Mock Interview', icon: <><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" x2="12" y1="19" y2="22" /></> },
-    { id: 'performance', label: 'Performance', icon: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></> }
+    { id: 'performance', label: 'Performance', icon: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></> },
+    { id: 'pricing', label: 'Plans & Pricing', icon: <><circle cx="12" cy="12" r="10" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><line x1="12" x2="12" y1="6" y2="18" /></> }
   ];
 
   return (
@@ -59,15 +58,13 @@ const Sidebar = ({ currentView, setView, userPlan }) => {
           <div className="text-left flex-1 min-w-0">
             <div className="text-xs font-bold text-white truncate">{user?.fullName || "User"}</div>
             <div className="text-[10px] font-medium text-zinc-400 truncate">Career Workspace</div>
-            {userPlan && (
-              <div 
-                onClick={() => setView('pricing')}
-                className="inline-block mt-1.5 bg-primary/20 hover:bg-primary/30 px-2 py-0.5 rounded text-[9px] font-bold text-primary uppercase cursor-pointer transition-colors border border-primary/30"
-                title="Click to upgrade"
-              >
-                Plan: {userPlan.planDetails?.name || 'FREE'}
-              </div>
-            )}
+            <div 
+              onClick={() => setView('pricing')}
+              className="inline-block mt-1.5 bg-primary/20 hover:bg-primary/30 px-2 py-0.5 rounded text-[9px] font-bold text-primary uppercase cursor-pointer transition-colors border border-primary/30"
+              title="Click to view subscription plans"
+            >
+              Plan: {userPlan?.name || 'FREE'}
+            </div>
           </div>
         </div>
       </div>

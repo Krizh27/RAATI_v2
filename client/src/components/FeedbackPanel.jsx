@@ -150,7 +150,9 @@ export default function FeedbackPanel({ onRestart }) {
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-[13px] font-semibold text-text-3 uppercase">Coverage</span>
-                  <span className="text-[14px] font-medium text-warn">Limited</span>
+                  <span className="text-[14px] font-medium text-warn">
+                    {interviewStats.questionsAsked ? `${Math.round((interviewStats.answersSubmitted / interviewStats.questionsAsked) * 100)}%` : 'Partial'}
+                  </span>
                 </div>
               </div>
             </section>
